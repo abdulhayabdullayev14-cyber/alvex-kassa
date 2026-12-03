@@ -1,2185 +1,1286 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="uz">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ALVEX — Qurilish Mollari POS va Ombor Tizimi</title>
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Fonts: Inter & Plus Jakarta Sans -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            display: ['Plus Jakarta Sans', 'sans-serif'],
-          },
-          colors: {
-            alvex: {
-              dark: '#0B1120',
-              steel: '#1E293B',
-              amber: '#F59E0B',
-              copper: '#D97706',
-            }
-          }
-        }
-      }
-    };
-  </script>
-  <style>
-    /* Custom scrollbars for crisp desktop & mobile usability */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kassa">
+<meta name="theme-color" content="#16191d">
+<title>Qurilish Kassa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;font-size:14px}
+img{max-width:100%}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;font:12px/1.35 monospace;white-space:pre-wrap;margin:0}}
+</style>
+<style>
+/* Layout: ish stoli — chapda mahsulotlar panjarasi, o'ngda doimiy chek (savat); telefonda ustma-ust */
+:root{
+  --bg:#eef0f2; --panel:#ffffff; --sunk:#e3e6ea; --line:#d3d8de;
+  --fg:#16191d; --muted:#5d6670;
+  --accent:#f2b705; --accent-fg:#16191d; --accent-soft:#fdf1c7;
+  --ok:#1f7a4d; --ok-soft:#dcf1e5; --warn:#a85b00; --warn-soft:#fbe8cf; --bad:#b42318; --bad-soft:#fbe0dd;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121417; --panel:#1b1e23; --sunk:#24282e; --line:#30353d;
+  --fg:#eceef1; --muted:#9aa3ad;
+  --accent:#f5c22e; --accent-fg:#16191d; --accent-soft:#3a3214;
+  --ok:#4cc38a; --ok-soft:#173527; --warn:#f0a44b; --warn-soft:#3a2a15; --bad:#f17a6e; --bad-soft:#3d1d1a;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121417; --panel:#1b1e23; --sunk:#24282e; --line:#30353d;
+  --fg:#eceef1; --muted:#9aa3ad;
+  --accent:#f5c22e; --accent-fg:#16191d; --accent-soft:#3a3214;
+  --ok:#4cc38a; --ok-soft:#173527; --warn:#f0a44b; --warn-soft:#3a2a15; --bad:#f17a6e; --bad-soft:#3d1d1a;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
 
-    /* Print styling for thermal-style receipt */
-    @media print {
-      body * { visibility: hidden; }
-      #printable-receipt, #printable-receipt * { visibility: visible; }
-      #printable-receipt {
-        position: fixed;
-        left: 0;
-        top: 0;
-        width: 100%;
-        max-width: 100%;
-        background: #ffffff;
-        color: #000000;
-        padding: 12px;
-      }
-    }
-  </style>
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.hwrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:10px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.01em}
+.brand i{width:26px;height:26px;border-radius:6px;background:repeating-linear-gradient(135deg,var(--accent) 0 6px,var(--fg) 6px 12px)}
+nav{display:flex;gap:4px;background:var(--sunk);padding:4px;border-radius:9px}
+nav button{white-space:nowrap;border:0;background:transparent;padding:7px 14px;border-radius:6px;font-weight:600;color:var(--muted)}
+nav button[aria-selected="true"]{background:var(--panel);color:var(--fg);box-shadow:0 1px 2px rgb(0 0 0 / .12)}
+.status{margin-left:auto;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--ok)} .dot.local{background:var(--warn)}
+
+main{padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1400px;margin:0 auto}
+.banner{background:var(--accent-soft);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px;font-size:14px}
+.banner b{font-weight:600}
+
+/* Sotuv */
+.sale{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
+@media (max-width:900px){.sale{grid-template-columns:minmax(0,1fr)}}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.search{flex:1 1 260px;min-width:0;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:0 12px}
+.search input{border:0;background:transparent;padding:11px 0;width:100%;min-width:0;outline:none}
+.search svg{flex:none;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.card{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:6px;min-height:118px;transition:border-color .12s,transform .12s}
+.card:hover{border-color:var(--accent)}
+.card:active{transform:scale(.98)}
+.card .cat{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.card .nm{font-weight:600;line-height:1.25}
+.card .pr{margin-top:auto;font-weight:600}
+.card .pr small{font-family:var(--sans);font-weight:400;color:var(--muted)}
+.stock{font-size:12px;color:var(--muted)}
+.stock.low{color:var(--warn);font-weight:600} .stock.out{color:var(--bad);font-weight:600}
+.empty{padding:32px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r);background:var(--panel)}
+
+.cart{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);position:sticky;top:calc(env(safe-area-inset-top,0px) + 76px);display:flex;flex-direction:column;max-height:calc(100vh - 100px)}
+@media (max-width:900px){.cart{position:static;max-height:none}}
+.cart h2{margin:0;font-size:15px;padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.lines{overflow:auto;flex:1;min-height:80px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.line .nm{font-weight:500;min-width:0;overflow-wrap:anywhere}
+.line .sum{text-align:right;font-weight:600}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{width:30px;height:30px;border:1px solid var(--line);background:var(--sunk);border-radius:7px;font-weight:700;line-height:1}
+.qty input{width:70px;text-align:center;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:4px}
+.line .unit{font-size:13px;color:var(--muted)}
+.rm{border:0;background:transparent;color:var(--muted);font-size:13px;text-decoration:underline;justify-self:end}
+.totals{padding:12px 14px;display:grid;gap:8px;border-top:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row input{width:130px;text-align:right;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:6px 8px}
+.grand{font-size:26px;font-weight:600}
+.pays{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}
+.mix{display:grid;gap:8px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
+.mixin{display:flex;gap:6px;align-items:center}
+.mix .row input{width:130px}
+.debt{display:grid;gap:10px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--accent-soft)}
+.given-list{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:4px;font-size:14px;background:var(--panel)}
+.sheet .row h3{margin:0}
+.pays button{border:1px solid var(--line);background:var(--sunk);border-radius:8px;padding:9px 4px;font-weight:600;font-size:14px}
+.pays button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.field{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.field input,.field select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 10px;color:var(--fg);font-size:15px;width:100%;min-width:0}
+.change{font-size:14px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 14px;font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.big{padding:14px;font-size:17px;width:100%}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* Mahsulotlar */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.phead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}
+.phead h2{margin:0;font-size:16px;margin-right:auto}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:var(--sunk)}
+td.r,th.r{text-align:right}
+td .nm{font-weight:500;white-space:normal;min-width:160px;display:block}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.low{background:var(--warn-soft);color:var(--warn)} .pill.out{background:var(--bad-soft);color:var(--bad)}
+.pill.ex{background:var(--accent-soft);color:var(--fg)}
+.link{border:0;background:transparent;color:var(--fg);text-decoration:underline;padding:2px 4px;font-size:14px}
+
+/* Hisobot */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.kpi span{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.kpi b{display:block;font-size:22px;margin-top:4px;font-family:var(--mono);font-weight:600}
+.kpi small{color:var(--muted)}
+.rtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.rtools input{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px}
+
+/* Modal */
+.modal{position:fixed;inset:0;z-index:20;background:rgb(0 0 0 / .45);display:flex;align-items:center;justify-content:center;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet{background:var(--panel);border-radius:14px;width:100%;max-width:460px;max-height:100%;overflow:auto;padding:18px;display:grid;gap:12px}
+.sheet h3{margin:0;font-size:18px}
+.form2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form2 .full{grid-column:1/-1}
+@media (max-width:420px){.form2{grid-template-columns:1fr}}
+.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.receipt{font-family:var(--mono);font-size:13px;background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:9px;font-weight:500;z-index:30;max-width:calc(100% - 32px)}
+.err{color:var(--bad);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.who{display:flex;align-items:center;gap:6px;color:var(--fg);font-weight:500;margin-right:8px}
+.role{font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--fg)}
+.gate{max-width:520px;margin:48px auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px}
+.gate h2{margin:0 0 8px;font-size:20px}.gate p{margin:0;color:var(--muted)}
+.note{color:var(--muted);font-size:13px;margin:10px 2px 0}
+[hidden]{display:none!important}
+.tabcount{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#d9480f;color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:700}
+body[data-role="locked"] #nav,body[data-role="locked"] #who{display:none!important}
+.login{max-width:400px}
+.login form{display:grid;gap:12px}
+.login .lgf{display:grid;gap:12px}
+body[data-role="seller"] .owner-only{display:none!important}
+body:not([data-role="seller"]) .seller-only{display:none!important}
+</style>
+<style>
+.gate form{display:grid;gap:12px}
+.gate .lgf{display:grid;gap:12px}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.center{text-align:center}
+.netbad{color:var(--bad)}
+body[data-role="keeper"] .owner-only, body[data-role="keeper"] .sell-only{display:none!important}
+body[data-role="seller"] .stock-edit{display:none!important}
+.card{position:relative}
+.card .incart{position:absolute;top:8px;right:8px;background:var(--accent);color:var(--accent-fg);font-family:var(--mono);font-weight:600;font-size:12px;border-radius:999px;padding:1px 8px}
+.card.in{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.mbar{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--panel);border-top:1px solid var(--line);display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -4px 16px rgb(0 0 0 / .12)}
+.mbar b{font-family:var(--mono);font-size:18px}
+.mbar small{color:var(--muted)}
+@media (min-width:901px){.mbar{display:none!important}}
+body.has-mbar main{padding-bottom:96px}
+.ret-table input{width:76px;text-align:center;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:5px}
+.pill.ret{background:var(--warn-soft);color:var(--warn)}
+.alertbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--warn-soft);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;margin-bottom:12px;font-size:14px}
+.rtools input#findNo{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px;min-width:0;flex:0 1 230px}
+.acts{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
+@media (max-width:600px){nav{width:100%;overflow-x:auto}nav button{flex:1 0 auto;padding:7px 10px}.status{margin-left:0;width:100%;justify-content:space-between}}
+</style>
 </head>
-<body class="bg-slate-100 text-slate-900 font-sans antialiased selection:bg-amber-500 selection:text-slate-950 min-h-screen">
+<body>
+<header>
+  <div class="hwrap">
+    <div class="brand"><i aria-hidden="true"></i>Qurilish Kassa</div>
+    <nav role="tablist" id="nav" hidden>
+      <button role="tab" data-tab="sale" aria-selected="true" class="sell-only">Sotuv</button>
+      <button role="tab" data-tab="products" aria-selected="false">Mahsulotlar</button>
+      <button role="tab" data-tab="debts" aria-selected="false" class="sell-only">Nasiya daftar <span class="tabcount" id="debtCount" hidden></span></button>
+      <button role="tab" data-tab="report" aria-selected="false" id="reportTab" class="sell-only">Hisobot</button>
+      <button role="tab" data-tab="staff" aria-selected="false" class="owner-only">Xodimlar</button>
+    </nav>
+    <div class="status">
+      <span class="who" id="who" hidden><span id="whoName"></span> <span class="role" id="whoRole"></span>
+        <button class="link" id="chpass">Parol</button> <button class="link" id="logout">Chiqish</button></span>
+      <span class="dot" id="dot"></span><span id="statusText">Ulanmoqda…</span>
+    </div>
+  </div>
+</header>
 
-  <!-- Toast Notification Container (No browser alert/confirm used anywhere) -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-[90] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+<main>
+  <!-- Sozlanmagan -->
+  <div id="noConfig" class="gate" hidden>
+    <h2>Kassa hali sozlanmagan</h2>
+    <p>Bu faylga Firebase sozlamalari qo'yilmagan. Firebase'dan olingan <code>firebaseConfig</code> kodini Claude'ga yuboring, u faylga qo'yib beradi.</p>
+  </div>
 
-  <!-- ===================================================================== -->
-  <!-- 1. DIRECT LOGIN SCREEN (SHOWN FIRST WHEN NOT AUTHENTICATED)         -->
-  <!-- ===================================================================== -->
-  <section id="screen-login" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 p-4 sm:p-6">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden">
-      <!-- Top Brand Banner -->
-      <div class="bg-alvex-dark text-white px-6 py-7 text-center relative overflow-hidden">
-        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center mx-auto shadow-lg shadow-amber-500/25">
-          <svg class="w-8 h-8 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 21h18"/>
-            <path d="M5 21V7l8-4v18"/>
-            <path d="M19 21V11l-6-4"/>
-            <path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/>
-          </svg>
+  <!-- Kirish -->
+  <div id="loginGate" class="gate" hidden>
+    <form id="loginForm" autocomplete="on">
+      <h2>Kassaga kirish</h2>
+      <p>Login va parolingizni kiriting.</p>
+      <label class="field">Login yoki email<input id="lg-login" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label class="field">Parol<input id="lg-pass" type="password" autocomplete="current-password"></label>
+      <label class="check"><input type="checkbox" id="lg-remember"> Shu qurilmada eslab qolish</label>
+      <div class="err" id="lgErr"></div>
+      <button class="btn primary big" type="submit" id="lgBtn">Kirish</button>
+      <button class="link" type="button" id="forgot">Parolni unutdim</button>
+    </form>
+  </div>
+
+  <!-- Birinchi sozlash (ega) -->
+  <div id="setupGate" class="gate" hidden>
+    <form id="setupForm">
+      <h2>Kassani sozlash</h2>
+      <p>Siz birinchi kiruvchisiz, shuning uchun do'kon egasi bo'lasiz. Emailingiz va parol yarating. Parolni unutsangiz, shu emailga tiklash xati keladi.</p>
+      <label class="field">Ismingiz<input id="su-name" autocomplete="name"></label>
+      <label class="field">Email<input id="su-email" type="email" autocomplete="email" autocapitalize="none"></label>
+      <label class="field">Parol (kamida 6 belgi)<input id="su-pass" type="password" autocomplete="new-password"></label>
+      <label class="field">Parolni takrorlang<input id="su-pass2" type="password" autocomplete="new-password"></label>
+      <div class="err" id="suErr"></div>
+      <button class="btn primary big" type="submit" id="suBtn">Yaratish va kirish</button>
+    </form>
+  </div>
+
+  <div id="loading" class="gate center"><p>Yuklanmoqda…</p></div>
+
+  <div id="app" hidden>
+  <!-- SOTUV -->
+  <section id="tab-sale">
+    <div class="sale">
+      <div style="min-width:0">
+        <div class="tools">
+          <label class="search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="q" type="search" placeholder="Mahsulot nomi yoki shtrix-kod (Enter)" autocomplete="off">
+          </label>
         </div>
-        <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight mt-3 text-white">ALVEX</h1>
-        <p class="text-xs text-slate-400 mt-1">Qurilish mollari do'koni — Kassa, Ombor va Nasiya tizimi</p>
+        <div class="chips" id="cats"></div>
+        <div class="grid" id="grid"></div>
       </div>
 
-      <!-- Login Form -->
-      <div class="p-6 sm:p-7 space-y-5">
-        <div class="space-y-1">
-          <h2 class="text-base font-extrabold text-slate-900">Tizimga kirish</h2>
-          <p class="text-xs text-slate-500">Xodim logini va parolini kiriting</p>
+      <aside class="cart" aria-label="Chek">
+        <h2>Chek <button class="link" id="clearCart">Tozalash</button></h2>
+        <div class="lines" id="lines"></div>
+        <div class="totals">
+          <div class="row"><span>Jami</span><span class="num" id="subtotal">0</span></div>
+          <div class="row"><label for="discount">Chegirma, so'm</label><input id="discount" class="num" inputmode="numeric" value="0"></div>
+          <div class="row"><span style="font-weight:600">To'lov</span><span class="num grand" id="total">0</span></div>
+          <button class="btn primary big" id="checkout" disabled>Rasmiylashtirish</button>
         </div>
-
-        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
-          <div>
-            <label for="login-username" class="block text-xs font-bold text-slate-700 mb-1.5">Login</label>
-            <div class="relative">
-              <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input
-                type="text"
-                id="login-username"
-                required
-                autocomplete="username"
-                placeholder="Loginni kiriting"
-                class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1.5">Parol</label>
-            <div class="relative">
-              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input
-                type="password"
-                id="login-password"
-                required
-                autocomplete="current-password"
-                placeholder="Parolni kiriting"
-                class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm transition shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2"
-          >
-            <i data-lucide="log-in" class="w-4 h-4"></i>
-            <span>Kirish</span>
-          </button>
-        </form>
-
-        <!-- Helpful quick login hint for testing/setup -->
-        <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
-          <p class="font-semibold text-slate-600">Standart akkauntlar:</p>
-          <p>Ega: <span class="font-mono font-bold text-slate-800">Osimxon</span> / Parol: <span class="font-mono font-bold text-slate-800">123</span></p>
-          <p>Sotuvchi: <span class="font-mono font-bold text-slate-800">otabek</span> / Parol: <span class="font-mono font-bold text-slate-800">123</span></p>
-        </div>
-      </div>
+      </aside>
     </div>
   </section>
 
-  <!-- ===================================================================== -->
-  <!-- 2. MAIN APPLICATION WORKSPACE (SHOWN AFTER LOGIN)                    -->
-  <!-- ===================================================================== -->
-  <div id="app-shell" class="hidden min-h-screen flex flex-col">
-
-    <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-40 bg-alvex-dark text-white shadow-lg border-b border-slate-800">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-wrap items-center justify-between py-3 gap-3">
-
-          <!-- ALVEX Brand Identity -->
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center shadow-md shadow-amber-500/20 shrink-0">
-              <svg class="w-6 h-6 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/>
-              </svg>
-            </div>
-            <div>
-              <h1 class="font-display text-xl font-extrabold tracking-tight text-white leading-none">ALVEX</h1>
-              <p id="header-store-info" class="text-[11px] text-slate-400 mt-1 truncate max-w-[220px] sm:max-w-xs">Qurilish mollari do'koni</p>
-            </div>
-          </div>
-
-          <!-- Active Staff Session & Logout -->
-          <div class="flex items-center gap-2.5">
-            <div class="flex items-center gap-2.5 bg-slate-800/90 border border-slate-700/80 pl-2.5 pr-3.5 py-1.5 rounded-xl">
-              <span id="session-avatar" class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center">O</span>
-              <div class="leading-tight">
-                <p id="session-username" class="text-xs font-bold text-white">Osimxon</p>
-                <p id="session-role-label" class="text-[10px] font-semibold text-amber-400">Ega</p>
-              </div>
-            </div>
-
-            <button
-              onclick="logout()"
-              class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white border border-slate-700 text-xs font-bold transition flex items-center gap-1.5"
-              title="Tizimdan chiqish"
-            >
-              <i data-lucide="log-out" class="w-4 h-4"></i>
-              <span class="hidden sm:inline">Chiqish</span>
-            </button>
-          </div>
-
-        </div>
-
-        <!-- Module Navigation Tabs -->
-        <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2.5 pt-0.5" aria-label="Bo'limlar">
-          <button onclick="switchTab('kassa')" id="nav-kassa" class="nav-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 transition whitespace-nowrap">
-            <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-            <span>Kassa</span>
-          </button>
-
-          <button onclick="switchTab('nasiya')" id="nav-nasiya" class="nav-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
-            <i data-lucide="book-open" class="w-4 h-4 text-amber-400"></i>
-            <span>Nasiya</span>
-            <span id="badge-nasiya-count" class="hidden px-1.5 py-0.5 text-[10px] font-extrabold bg-orange-500 text-white rounded-full">0</span>
-          </button>
-
-          <button onclick="switchTab('ombor')" id="nav-ombor" class="nav-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
-            <i data-lucide="boxes" class="w-4 h-4 text-emerald-400"></i>
-            <span>Ombor & Tovarlar</span>
-          </button>
-
-          <button onclick="switchTab('tarix')" id="nav-tarix" class="nav-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
-            <i data-lucide="receipt" class="w-4 h-4 text-sky-400"></i>
-            <span>Savdo Tarixi</span>
-          </button>
-
-          <!-- Owner Only Tabs (Osimxon) -->
-          <button onclick="switchTab('moliya')" id="nav-moliya" class="owner-only hidden nav-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
-            <i data-lucide="bar-chart-3" class="w-4 h-4 text-purple-400"></i>
-            <span>Moliya & Hisobot</span>
-          </button>
-
-          <button onclick="switchTab('sozlamalar')" id="nav-sozlamalar" class="owner-only hidden nav-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
-            <i data-lucide="settings" class="w-4 h-4 text-amber-400"></i>
-            <span>Xodimlar & Sozlamalar</span>
-          </button>
-        </nav>
+  <!-- MAHSULOTLAR -->
+  <section id="tab-products" hidden>
+    <div class="alertbar" id="lowbar" hidden></div>
+    <div class="panel">
+      <div class="phead">
+        <h2>Mahsulotlar <span class="num" style="color:var(--muted);font-weight:500" id="pcount"></span></h2>
+        <label class="search" style="flex:0 1 260px"><input id="pq" type="search" placeholder="Qidirish" autocomplete="off"></label>
+        <button class="btn primary stock-edit" id="addProduct">+ Yangi mahsulot</button>
       </div>
-    </header>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Nomi</th><th>Turkum</th><th>Shtrix-kod</th><th class="r">Narx</th><th class="r stock-edit">Kelish narxi</th><th class="r">Qoldiq</th><th class="stock-edit"></th></tr></thead>
+        <tbody id="ptable"></tbody>
+      </table></div>
+    </div>
+    <p class="note seller-only">Narx va qoldiqni faqat do'kon egasi o'zgartira oladi.</p>
+  </section>
 
-    <!-- Main Content Container -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <!-- NASIYA DAFTAR -->
+  <section id="tab-debts" hidden>
+    <div class="kpis" id="debtKpis"></div>
+    <div class="panel">
+      <div class="phead">
+        <h2>Nasiya daftar</h2>
+        <label class="search" style="flex:0 1 280px"><input id="dq" type="search" placeholder="Ism, telefon yoki mahsulot" autocomplete="off"></label>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Sana</th><th>Kimga</th><th>Telefon</th><th>Nima berilgan</th><th class="owner-only">Sotuvchi</th><th class="r">Nasiya summasi</th><th></th></tr></thead>
+        <tbody id="debts"></tbody>
+      </table></div>
+    </div>
+    <p class="note">Mijoz qarzini to'lasa, "To'landi" tugmasini bosing — u daftardan o'chadi.</p>
+  </section>
 
-      <!-- ================================================================= -->
-      <!-- TAB 1: KASSA (POS TERMINAL)                                       -->
-      <!-- ================================================================= -->
-      <section id="tab-kassa" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Product Catalog Selector (7 cols) -->
-        <div class="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col gap-4">
-          <div class="flex flex-col sm:flex-row gap-2.5">
-            <div class="relative flex-1">
-              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input
-                type="text"
-                id="kassa-search"
-                oninput="renderKassaProducts()"
-                placeholder="Tovar nomi yoki kodi bo'yicha qidirish..."
-                class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-              />
-            </div>
-            <select
-              id="kassa-category"
-              onchange="renderKassaProducts()"
-              class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500"
-            >
-              <option value="all">Barcha kategoriyalar</option>
-            </select>
-          </div>
+  <!-- HISOBOT -->
+  <section id="tab-report" hidden>
+    <div class="rtools">
+      <label for="rdate" style="font-weight:600">Sana</label>
+      <input type="date" id="rdate">
+      <button class="btn" id="rtoday">Bugun</button>
+      <span style="flex:1"></span>
+      <input id="findNo" placeholder="Chek № bo'yicha topish" autocomplete="off" spellcheck="false">
+      <button class="btn" id="findBtn">Topish</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="panel owner-only" style="margin-bottom:14px">
+      <div class="phead"><h2>Sotuvchilar bo'yicha</h2></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Sotuvchi</th><th class="r">Cheklar</th><th class="r">Naqd</th><th class="r">Karta</th><th class="r">Click</th><th class="r">Nasiya</th><th class="r">Jami</th></tr></thead>
+        <tbody id="bySeller"></tbody>
+      </table></div>
+    </div>
+    <div class="panel">
+      <div class="phead"><h2>Kunlik sotuvlar</h2></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Vaqt</th><th>Chek №</th><th class="owner-only">Sotuvchi</th><th>Mahsulotlar</th><th>To'lov</th><th class="r">Summa</th><th></th></tr></thead>
+        <tbody id="sales"></tbody>
+      </table></div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="phead"><h2>Qaytarishlar</h2></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Vaqt</th><th>Chek №</th><th>Mahsulotlar</th><th>Usul</th><th>Sabab</th><th class="owner-only">Kim</th><th class="r">Summa</th></tr></thead>
+        <tbody id="returns"></tbody>
+      </table></div>
+    </div>
+  </section>
 
-          <div id="kassa-products-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[600px] overflow-y-auto pr-1"></div>
-        </div>
-
-        <!-- Active Sale Cart & Rasmiylashtirish (5 cols) -->
-        <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-4">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div class="flex items-center gap-2.5">
-                <span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
-                  <i data-lucide="shopping-basket" class="w-5 h-5"></i>
-                </span>
-                <div>
-                  <h2 class="font-bold text-slate-900 text-sm sm:text-base">Savatcha</h2>
-                  <p class="text-[11px] text-slate-500">Kassir: <strong id="kassa-cashier-name" class="text-slate-700">-</strong></p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onclick="clearKassaCart()"
-                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition"
-              >
-                Tozalash
-              </button>
-            </div>
-
-            <!-- Cart Line Items -->
-            <div id="kassa-cart-list" class="space-y-2.5 max-h-[320px] overflow-y-auto pr-1"></div>
-          </div>
-
-          <!-- Cart Totals & Checkout Button -->
-          <div class="border-t border-slate-200 pt-4 space-y-3.5">
-            <div class="grid grid-cols-2 gap-2.5">
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                <p class="text-[11px] text-slate-500 font-medium">Oraliq summa</p>
-                <p id="kassa-subtotal" class="text-sm font-bold text-slate-800 mt-0.5">0 so'm</p>
-              </div>
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                <label for="kassa-discount" class="block text-[11px] text-slate-500 font-medium">Chegirma (so'm)</label>
-                <input
-                  type="number"
-                  id="kassa-discount"
-                  value="0"
-                  min="0"
-                  oninput="renderKassaCart()"
-                  class="w-full bg-transparent text-sm font-extrabold text-emerald-700 focus:outline-none mt-0.5"
-                />
-              </div>
-            </div>
-
-            <div class="bg-alvex-dark text-white rounded-2xl p-4 flex items-center justify-between gap-3">
-              <div>
-                <p class="text-[11px] text-slate-400">Jami to'lov:</p>
-                <p id="kassa-total" class="text-xl font-extrabold text-amber-400">0 so'm</p>
-              </div>
-              <button
-                type="button"
-                onclick="openCheckoutModal()"
-                class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm transition shadow-lg shadow-amber-500/20 flex items-center gap-2 shrink-0"
-              >
-                <i data-lucide="check-circle" class="w-4 h-4"></i>
-                <span>Rasmiylashtirish</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- TAB 2: NASIYA PANEL (ITEMIZED PRODUCTS, PRICES, PAYMENTS, DEBT)   -->
-      <!-- ================================================================= -->
-      <section id="tab-nasiya" class="tab-panel hidden space-y-5">
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-900">Nasiya Daftari</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Mijozga berilgan tovarlar ro'yxati, narxlari, to'lovlar va qolgan qarz</p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-3">
-            <div class="px-4 py-2.5 rounded-xl bg-orange-50 border border-orange-200">
-              <span class="text-xs text-orange-800 font-semibold">Jami qolgan nasiya: </span>
-              <span id="nasiya-summary-debt" class="text-sm sm:text-base font-extrabold text-orange-700">0 so'm</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Filter & Search Nasiya -->
-        <div class="flex flex-col sm:flex-row gap-3">
-          <div class="relative flex-1">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input
-              type="text"
-              id="nasiya-search"
-              oninput="renderNasiyaList()"
-              placeholder="Mijoz ismi yoki telefon raqami bo'yicha qidirish..."
-              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-            />
-          </div>
-          <select id="nasiya-status-filter" onchange="renderNasiyaList()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700">
-            <option value="all">Barcha nasiyalar</option>
-            <option value="active">Qarzdorligi borlar</option>
-            <option value="paid">To'liq yopilganlar</option>
-          </select>
-        </div>
-
-        <!-- Nasiya Records Container -->
-        <div id="nasiya-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- TAB 3: OMBOR & TOVARLAR (INVENTORY & +KIRIM)                      -->
-      <!-- ================================================================= -->
-      <section id="tab-ombor" class="tab-panel hidden space-y-4">
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-900">Ombor va Tovarlar</h2>
-            <p id="ombor-subtitle" class="text-xs text-slate-500 mt-0.5">Qurilish mollari qoldig'i va narxlari</p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2.5">
-            <input
-              type="text"
-              id="ombor-search"
-              oninput="renderOmborTable()"
-              placeholder="Ombordan qidirish..."
-              class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
-            />
-            <button
-              type="button"
-              onclick="openProductModal()"
-              class="owner-only hidden px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm transition shadow flex items-center gap-1.5"
-            >
-              <i data-lucide="plus" class="w-4 h-4"></i>
-              <span>Yangi tovar qo'shish</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                  <th class="py-3.5 px-4">Tovar / Kod</th>
-                  <th class="py-3.5 px-4">Kategoriya</th>
-                  <th class="py-3.5 px-4">Birlik</th>
-                  <th class="py-3.5 px-4 owner-only hidden">Tannarx</th>
-                  <th class="py-3.5 px-4">Sotuv narxi</th>
-                  <th class="py-3.5 px-4">Ombor qoldig'i</th>
-                  <th class="py-3.5 px-4 text-right owner-only hidden">Amallar</th>
-                </tr>
-              </thead>
-              <tbody id="ombor-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- TAB 4: SAVDO TARIXI (SALES HISTORY & RECEIPT REPRINT)            -->
-      <!-- ================================================================= -->
-      <section id="tab-tarix" class="tab-panel hidden space-y-4">
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-900">Savdo Tarixi</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Barcha rasmiylashtirilgan cheklar va to'lov turlari</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <select id="tarix-payment-filter" onchange="renderSalesHistory()" class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">
-              <option value="all">Barcha to'lov turlari</option>
-              <option value="Naqd">Naqd</option>
-              <option value="Karta">Karta</option>
-              <option value="Click">Click</option>
-              <option value="Nasiya">Nasiya</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm">
-              <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                  <th class="py-3 px-4">Chek №</th>
-                  <th class="py-3 px-4">Sana</th>
-                  <th class="py-3 px-4">Kassir</th>
-                  <th class="py-3 px-4">Mijoz</th>
-                  <th class="py-3 px-4">To'lov turi</th>
-                  <th class="py-3 px-4 text-right">Summa</th>
-                  <th class="py-3 px-4 text-right">Chek</th>
-                </tr>
-              </thead>
-              <tbody id="tarix-table-body" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- TAB 5: MOLIYA & HISOBOT (OWNER OSIMXON ONLY)                      -->
-      <!-- ================================================================= -->
-      <section id="tab-moliya" class="tab-panel hidden space-y-5">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-500">Jami savdo tushumi</span>
-              <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"><i data-lucide="banknote" class="w-4 h-4"></i></span>
-            </div>
-            <p id="fin-revenue" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">0 so'm</p>
-            <p class="text-[11px] text-slate-400 mt-1">Barcha rasmiylashtirilgan savdolar</p>
-          </div>
-
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-500">Sof foyda</span>
-              <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
-            </div>
-            <p id="fin-profit" class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-2">0 so'm</p>
-            <p class="text-[11px] text-slate-400 mt-1">Sotuv narxi minus tannarx</p>
-          </div>
-
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-500">Nasiyadagi qoldiq</span>
-              <span class="w-8 h-8 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center"><i data-lucide="clock" class="w-4 h-4"></i></span>
-            </div>
-            <p id="fin-nasiya" class="text-xl sm:text-2xl font-extrabold text-orange-600 mt-2">0 so'm</p>
-            <p class="text-[11px] text-slate-400 mt-1">Mijozlardan undirilishi kerak</p>
-          </div>
-
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-500">Ombor tannarxi qiymati</span>
-              <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center"><i data-lucide="warehouse" class="w-4 h-4"></i></span>
-            </div>
-            <p id="fin-stock-cost" class="text-xl sm:text-2xl font-extrabold text-blue-700 mt-2">0 so'm</p>
-            <p class="text-[11px] text-slate-400 mt-1">Tannarx bo'yicha zaxira</p>
-          </div>
-        </div>
-
-        <!-- Payment Breakdown & Cashier Breakdown -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-            <h3 class="font-bold text-slate-900 text-sm">To'lov turlari bo'yicha tushum</h3>
-            <div id="fin-payment-breakdown" class="grid grid-cols-2 gap-3 text-xs"></div>
-          </div>
-
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-            <h3 class="font-bold text-slate-900 text-sm">Xodimlar bo'yicha savdo</h3>
-            <div id="fin-cashier-breakdown" class="space-y-2 text-xs"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- TAB 6: XODIMLAR & SOZLAMALAR (OWNER OSIMXON ONLY)                 -->
-      <!-- ================================================================= -->
-      <section id="tab-sozlamalar" class="tab-panel hidden space-y-5">
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-900">Xodimlar va Sozlamalar</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Xodimlar login/parollari, do'kon ma'lumotlari va JSON zaxira nusxa</p>
-          </div>
-          <button
-            type="button"
-            onclick="openStaffModal()"
-            class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm transition flex items-center gap-1.5"
-          >
-            <i data-lucide="user-plus" class="w-4 h-4 text-amber-400"></i>
-            <span>Yangi xodim qo'shish</span>
-          </button>
-        </div>
-
-        <!-- Staff Cards -->
-        <div id="staff-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-
-        <!-- Store Settings & Backup/Restore -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <form onsubmit="saveStoreSettings(event)" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3.5">
-            <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <i data-lucide="store" class="w-4 h-4 text-amber-600"></i>
-              <span>Do'kon ma'lumotlari (Chek uchun)</span>
-            </h3>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Telefon raqam</label>
-              <input type="text" id="setting-phone" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-medium" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Manzil</label>
-              <input type="text" id="setting-address" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-medium" />
-            </div>
-            <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition">
-              Saqlash
-            </button>
-          </form>
-
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3.5">
-            <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <i data-lucide="database" class="w-4 h-4 text-blue-600"></i>
-              <span>Zaxira nusxa (JSON Backup / Restore)</span>
-            </h3>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Barcha tovarlar, savdolar va nasiya yozuvlari brauzer xotirasida saqlanadi. Xavfsizlik uchun muntazam JSON fayl yuklab oling yoki avvalgi zaxiradan tiklang.
-            </p>
-            <div class="flex flex-wrap gap-2.5 pt-1">
-              <button type="button" onclick="exportJSONBackup()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5 transition">
-                <i data-lucide="download" class="w-4 h-4 text-amber-400"></i>
-                <span>JSON yuklab olish</span>
-              </button>
-              <label class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer transition">
-                <i data-lucide="upload" class="w-4 h-4"></i>
-                <span>JSON dan tiklash</span>
-                <input type="file" accept=".json" onchange="importJSONBackup(event)" class="hidden" />
-              </label>
-            </div>
-          </div>
-        </div>
-      </section>
-
-    </main>
+  <!-- XODIMLAR -->
+  <section id="tab-staff" hidden>
+    <div class="panel">
+      <div class="phead"><h2>Xodimlar</h2><button class="btn primary" id="addStaff">+ Yangi xodim</button></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Ism</th><th>Login</th><th>Roli</th><th>Holati</th><th></th></tr></thead>
+        <tbody id="stable"></tbody>
+      </table></div>
+    </div>
+    <p class="note"><b>Sotuvchi</b>: sotadi, o'z sotuvlari va nasiyalarini ko'radi. <b>Omborchi</b>: mahsulot qo'shadi, narx va qoldiqni o'zgartiradi, kirim qiladi; sotuv va hisobotni ko'rmaydi. <b>Ega</b>: hamma narsa, xodimlarni boshqarish ham. Xodim sayt manzilini ochib, shu yerda berilgan login va parol bilan kiradi. Parolini unutsa, uni o'chirib qo'yib, yangi login bering.</p>
+  </section>
   </div>
+</main>
 
-  <!-- ===================================================================== -->
-  <!-- MODALS                                                                -->
-  <!-- ===================================================================== -->
+<!-- Mahsulot -->
+<div class="modal" id="pmodal" hidden>
+  <form class="sheet" id="pform">
+    <h3 id="ptitle">Yangi mahsulot</h3>
+    <div class="form2">
+      <label class="field full">Nomi<input id="f-name" placeholder="Sement M400, 50 kg"></label>
+      <label class="field">Turkum<input id="f-cat" list="catlist" placeholder="Sement va quruq aralashmalar"></label>
+      <label class="field">O'lchov birligi<select id="f-unit">
+        <option>dona</option><option>qop</option><option>kg</option><option>tonna</option><option>metr</option><option>m²</option><option>m³</option><option>litr</option><option>pachka</option><option>list</option><option>rulon</option>
+      </select></label>
+      <label class="field">Sotish narxi, so'm<input id="f-price" class="num" inputmode="numeric"></label>
+      <label class="field">Kelish narxi, so'm<input id="f-cost" class="num" inputmode="numeric" placeholder="sotuvchilarga ko'rinmaydi"></label>
+      <label class="field">Qoldiq<input id="f-stock" class="num" inputmode="decimal" value="0"></label>
+      <label class="field">Kam qoldiq chegarasi<input id="f-min" class="num" inputmode="decimal" value="5"></label>
+      <label class="field full">Shtrix-kod<input id="f-code" placeholder="skaner bilan o'qiting yoki yozing"></label>
+    </div>
+    <datalist id="catlist"></datalist>
+    <div class="err" id="perr"></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="pdelete" hidden>O'chirish</button>
+      <span style="flex:1"></span>
+      <button type="button" class="btn" data-close>Bekor qilish</button>
+      <button type="submit" class="btn primary">Saqlash</button>
+    </div>
+  </form>
+</div>
 
-  <!-- MODAL 1: CHECKOUT PAYMENT METHOD ("Rasmiylashtirish") -->
-  <div id="modal-checkout" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 relative max-h-[92vh] overflow-y-auto">
-      <button type="button" onclick="closeCheckoutModal()" class="absolute right-4 top-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-
-      <div>
-        <h3 class="font-display text-lg font-extrabold text-slate-900">Sotuvni Rasmiylashtirish</h3>
-        <p class="text-xs text-slate-500">To'lov turini tanlang</p>
+<!-- To'lov -->
+<div class="modal" id="paymodal" hidden>
+  <form class="sheet" id="payform" style="max-width:500px">
+    <div class="row"><h3>Rasmiylashtirish</h3><span class="num grand" id="payTotal">0</span></div>
+    <div class="field">To'lov turini tanlang</div>
+    <div class="pays" id="pays">
+      <button type="button" data-pay="naqd" aria-pressed="true">Naqd</button>
+      <button type="button" data-pay="karta" aria-pressed="false">Karta</button>
+      <button type="button" data-pay="click" aria-pressed="false">Click</button>
+      <button type="button" data-pay="nasiya" aria-pressed="false">Nasiya</button>
+      <button type="button" data-pay="aralash" aria-pressed="false">Aralash</button>
+    </div>
+    <div id="cashBox" class="mix">
+      <div class="row"><label for="given">Berilgan pul</label><input id="given" class="num" inputmode="numeric" placeholder="0" style="width:130px;text-align:right;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:6px 8px"></div>
+      <div class="row change"><span>Qaytim</span><span class="num" id="change">—</span></div>
+    </div>
+    <div id="mixBox" class="mix" hidden>
+      <p class="note" style="margin:0">Har bir turga qancha to'langanini yozing. «qolgani» qolgan summani o'zi qo'yadi.</p>
+      <div class="row"><label for="m-naqd">Naqd</label><span class="mixin"><button type="button" class="link" data-rest="naqd">qolgani</button><input id="m-naqd" class="num" inputmode="numeric" placeholder="0"></span></div>
+      <div class="row"><label for="m-karta">Karta</label><span class="mixin"><button type="button" class="link" data-rest="karta">qolgani</button><input id="m-karta" class="num" inputmode="numeric" placeholder="0"></span></div>
+      <div class="row"><label for="m-click">Click</label><span class="mixin"><button type="button" class="link" data-rest="click">qolgani</button><input id="m-click" class="num" inputmode="numeric" placeholder="0"></span></div>
+      <div class="row"><label for="m-nasiya">Nasiya</label><span class="mixin"><button type="button" class="link" data-rest="nasiya">qolgani</button><input id="m-nasiya" class="num" inputmode="numeric" placeholder="0"></span></div>
+      <div class="row" style="font-weight:600"><span>Taqsimlanmagan</span><span class="num" id="mixLeft">0</span></div>
+    </div>
+    <div id="debtBox" class="debt" hidden>
+      <div class="form2">
+        <label class="field">Kimga (mijoz ismi)<input id="custName" placeholder="Masalan, Akmal aka"></label>
+        <label class="field">Telefon raqami<input id="custPhone" inputmode="tel" placeholder="+998 90 123 45 67"></label>
+        <label class="field full">Izoh (ixtiyoriy)<input id="custNote" placeholder="Masalan, 15-dekabrgacha to'laydi"></label>
       </div>
+      <div class="field">Nasiyaga berilayotgan mahsulotlar</div>
+      <div class="given-list" id="debtItems"></div>
+    </div>
+    <div class="err" id="saleErr"></div>
+    <div class="actions">
+      <button type="button" class="btn" data-close>Orqaga</button>
+      <button type="submit" class="btn primary" id="payOk">Tasdiqlash</button>
+    </div>
+  </form>
+</div>
 
-      <div class="p-3.5 rounded-xl bg-slate-900 text-white flex items-center justify-between">
-        <span class="text-xs text-slate-300">To'lanadigan summa:</span>
-        <span id="checkout-total-display" class="text-lg font-extrabold text-amber-400">0 so'm</span>
-      </div>
-
-      <!-- 4 Payment Methods: Naqd, Karta, Click, Nasiya -->
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-2">To'lov usuli</label>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" id="pay-btn-Naqd" onclick="selectCheckoutPayment('Naqd')" class="checkout-pay-btn py-2.5 px-3 rounded-xl border text-xs font-extrabold bg-slate-900 text-white border-slate-900 transition">
-            Naqd
-          </button>
-          <button type="button" id="pay-btn-Karta" onclick="selectCheckoutPayment('Karta')" class="checkout-pay-btn py-2.5 px-3 rounded-xl border text-xs font-extrabold bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 transition">
-            Karta
-          </button>
-          <button type="button" id="pay-btn-Click" onclick="selectCheckoutPayment('Click')" class="checkout-pay-btn py-2.5 px-3 rounded-xl border text-xs font-extrabold bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 transition">
-            Click
-          </button>
-          <button type="button" id="pay-btn-Nasiya" onclick="selectCheckoutPayment('Nasiya')" class="checkout-pay-btn py-2.5 px-3 rounded-xl border text-xs font-extrabold bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100 transition">
-            Nasiya
-          </button>
-        </div>
-      </div>
-
-      <!-- Optional Customer Name for Non-Nasiya Sales -->
-      <div id="checkout-standard-customer">
-        <label for="checkout-customer-optional" class="block text-xs font-bold text-slate-700 mb-1">Mijoz ismi (ixtiyoriy)</label>
-        <input
-          type="text"
-          id="checkout-customer-optional"
-          placeholder="Masalan: Xaridor"
-          class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
-        />
-      </div>
-
-      <!-- Mandatory Customer Name & Phone When "Nasiya" Is Selected -->
-      <div id="checkout-nasiya-box" class="hidden p-4 rounded-xl bg-orange-50 border border-orange-200 space-y-3">
-        <p class="text-xs font-extrabold text-orange-900 flex items-center gap-1.5">
-          <i data-lucide="alert-circle" class="w-4 h-4 text-orange-600"></i>
-          <span>Nasiya ma'lumotlari (majburiy)</span>
-        </p>
-
-        <div>
-          <label for="nasiya-customer-name" class="block text-xs font-bold text-slate-800 mb-1">Mijoz ismi *</label>
-          <input
-            type="text"
-            id="nasiya-customer-name"
-            placeholder="Mijoz to'liq ismini kiriting"
-            class="w-full px-3.5 py-2 rounded-xl bg-white border border-orange-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
-          />
-        </div>
-
-        <div>
-          <label for="nasiya-customer-phone" class="block text-xs font-bold text-slate-800 mb-1">Telefon raqami *</label>
-          <input
-            type="tel"
-            id="nasiya-customer-phone"
-            placeholder="+998 90 123 45 67"
-            class="w-full px-3.5 py-2 rounded-xl bg-white border border-orange-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
-          />
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label for="nasiya-initial-paid" class="block text-[11px] font-bold text-slate-700 mb-1">Oldindan to'lov (so'm)</label>
-            <input
-              type="number"
-              id="nasiya-initial-paid"
-              value="0"
-              min="0"
-              class="w-full px-3 py-1.5 rounded-lg bg-white border border-orange-300 text-xs font-bold"
-            />
-          </div>
-          <div>
-            <label for="nasiya-due-date" class="block text-[11px] font-bold text-slate-700 mb-1">Qaytarish muddati</label>
-            <input
-              type="date"
-              id="nasiya-due-date"
-              class="w-full px-3 py-1.5 rounded-lg bg-white border border-orange-300 text-xs font-semibold"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label for="nasiya-note" class="block text-[11px] font-bold text-slate-700 mb-1">Izoh (ixtiyoriy)</label>
-          <input
-            type="text"
-            id="nasiya-note"
-            placeholder="Masalan: Obyekt manzili yoki kelishuv"
-            class="w-full px-3 py-1.5 rounded-lg bg-white border border-orange-300 text-xs"
-          />
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onclick="confirmCheckout()"
-        class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition shadow-lg flex items-center justify-center gap-2"
-      >
-        <i data-lucide="printer" class="w-4 h-4"></i>
-        <span>Tasdiqlash va Chek chiqarish</span>
-      </button>
+<!-- Chek -->
+<div class="modal" id="rmodal" hidden>
+  <div class="sheet">
+    <h3>Chek</h3>
+    <div class="receipt num" id="rtext"></div>
+    <div class="actions">
+      <button class="btn danger" id="rreturn" hidden>Qaytarish</button>
+      <button class="btn" id="rprint">Chop etish</button>
+      <button class="btn" id="rcopy">Nusxa olish</button>
+      <button class="btn primary" data-close>Yopish</button>
     </div>
   </div>
+</div>
 
-  <!-- MODAL 2: NASIYA PARTIAL / FULL PAYMENT -->
-  <div id="modal-nasiya-pay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 relative">
-      <button type="button" onclick="closeNasiyaPayModal()" class="absolute right-4 top-4 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
+<!-- Xodim -->
+<div class="modal" id="smodal" hidden>
+  <form class="sheet" id="sform">
+    <h3 id="stitle">Yangi sotuvchi</h3>
+    <div class="form2">
+      <label class="field full">Ism<input id="s-name" placeholder="Masalan, Ali"></label>
+      <label class="field">Login<input id="s-login" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="ali"></label>
+      <label class="field">Roli<select id="s-role"><option value="seller">Sotuvchi</option><option value="keeper">Omborchi</option><option value="owner">Ega (hamma huquq)</option></select></label>
+      <label class="field full" id="s-passwrap">Parol (kamida 6 belgi)<input id="s-pass" type="text" autocomplete="off"></label>
+      <label class="full check"><input type="checkbox" id="s-active" checked> Faol (kassaga kira oladi)</label>
+    </div>
+    <p class="note" id="s-note" hidden style="margin:0">Login va parolni bu yerda o'zgartirib bo'lmaydi. Xodim parolini o'zi «Parol» tugmasi orqali o'zgartiradi. Unutgan bo'lsa, uni o'chirib qo'yib, yangi login bering.</p>
+    <div class="err" id="serr"></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="sdelete" hidden>O'chirish</button>
+      <span style="flex:1"></span>
+      <button type="button" class="btn" data-close>Bekor qilish</button>
+      <button type="submit" class="btn primary" id="sOk">Saqlash</button>
+    </div>
+  </form>
+</div>
 
-      <h3 class="font-bold text-slate-900 text-base">Nasiya To'lovini Qabul Qilish</h3>
-      <p id="nasiya-pay-subtitle" class="text-xs text-slate-600"></p>
-      <input type="hidden" id="nasiya-pay-record-id" />
+<!-- Parol o'zgartirish -->
+<div class="modal" id="cpmodal" hidden>
+  <form class="sheet" id="cpform">
+    <h3>Parolni o'zgartirish</h3>
+    <label class="field">Hozirgi parol<input id="cp-old" type="password" autocomplete="current-password"></label>
+    <label class="field">Yangi parol (kamida 6 belgi)<input id="cp-new" type="password" autocomplete="new-password"></label>
+    <label class="field">Yangi parolni takrorlang<input id="cp-new2" type="password" autocomplete="new-password"></label>
+    <div class="err" id="cpErr"></div>
+    <div class="actions">
+      <button type="button" class="btn" data-close>Bekor qilish</button>
+      <button type="submit" class="btn primary" id="cpOk">Saqlash</button>
+    </div>
+  </form>
+</div>
 
-      <div>
-        <label for="nasiya-pay-input" class="block text-xs font-bold text-slate-700 mb-1">To'lov summasi (so'm)</label>
-        <input
-          type="number"
-          id="nasiya-pay-input"
-          min="1"
-          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-base font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-        />
-      </div>
+<!-- Qaytarish -->
+<div class="modal" id="retmodal" hidden>
+  <form class="sheet" id="retform" style="max-width:580px">
+    <h3 id="rettitle">Qaytarish</h3>
+    <p class="note" style="margin:0">Qaytariladigan miqdorni yozing. Mahsulot omborga qaytadi, summa chegirma hisobga olingan holda chiqadi.</p>
+    <div class="tablewrap"><table class="ret-table"><thead><tr><th>Mahsulot</th><th class="r">Sotilgan</th><th class="r">Qaytgan</th><th class="r">Qaytarish</th></tr></thead><tbody id="retlines"></tbody></table></div>
+    <div class="field">Pul qanday qaytariladi</div>
+    <div class="pays" id="retpays"></div>
+    <label class="field">Sabab (ixtiyoriy)<input id="retReason" placeholder="Masalan, ortib qoldi, sifati yomon"></label>
+    <div class="row" style="font-weight:600"><span>Qaytariladigan summa</span><span class="num grand" id="retTotal">0</span></div>
+    <div class="err" id="retErr"></div>
+    <div class="actions"><button type="button" class="btn" data-close>Bekor qilish</button><button type="submit" class="btn primary" id="retOk">Qaytarishni tasdiqlash</button></div>
+  </form>
+</div>
 
-      <button
-        type="button"
-        onclick="submitNasiyaPayment()"
-        class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition"
-      >
-        To'lovni saqlash
-      </button>
+<!-- Kirim -->
+<div class="modal" id="kmodal" hidden>
+  <form class="sheet" id="kform">
+    <h3>Omborga kirim</h3>
+    <p id="kname" style="margin:0;font-weight:600"></p>
+    <p class="note" id="kcur" style="margin:0"></p>
+    <div class="form2">
+      <label class="field">Kelgan miqdor<input id="k-qty" class="num" inputmode="decimal"></label>
+      <label class="field">Yangi kelish narxi (ixtiyoriy)<input id="k-cost" class="num" inputmode="numeric"></label>
+    </div>
+    <div class="err" id="kerr"></div>
+    <div class="actions"><button type="button" class="btn" data-close>Bekor qilish</button><button type="submit" class="btn primary">Omborga qo'shish</button></div>
+  </form>
+</div>
+
+<div class="mbar" id="mbar" hidden><span><small id="mbarN"></small><br><b id="mbarT"></b></span><button class="btn primary" id="mbarGo">Rasmiylashtirish</button></div>
+
+<!-- Tasdiqlash -->
+<div class="modal" id="cmodal" hidden>
+  <div class="sheet">
+    <h3 id="ctitle">Tasdiqlang</h3>
+    <p id="cmsg" style="margin:0"></p>
+    <div class="actions">
+      <button class="btn" data-close>Yo'q</button>
+      <button class="btn primary" id="cok">Ha</button>
     </div>
   </div>
+</div>
 
-  <!-- MODAL 3: ADD / EDIT PRODUCT (OWNER ONLY) -->
-  <div id="modal-product" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 relative">
-      <button type="button" onclick="closeProductModal()" class="absolute right-4 top-4 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
+<div class="toast" id="toast" hidden></div>
+<pre id="printArea" hidden></pre>
 
-      <h3 id="product-modal-title" class="font-bold text-slate-900 text-lg">Yangi Tovar Qo'shish</h3>
-      <form onsubmit="saveProduct(event)" class="space-y-3">
-        <input type="hidden" id="product-edit-id" />
+<script type="module">
+/* ===================== SOZLAMALAR ===================== */
+// Firebase konsolidan olingan firebaseConfig shu yerga qo'yiladi:
+const firebaseConfig = {
+  apiKey: "AIzaSyAI9Z_D5ZoUbEhWbJ3BWpkikwFfxW8A7UY",
+  authDomain: "alvex-kassa.firebaseapp.com",
+  projectId: "alvex-kassa",
+  storageBucket: "alvex-kassa.firebasestorage.app",
+  messagingSenderId: "808485316485",
+  appId: "1:808485316485:web:d898abf5ace697c76d86ec"
+};
+const STORE_NAME = "Qurilish mollari do'koni";   // chekdagi do'kon nomi
+const LOGIN_DOMAIN = "kassa.local";              // sotuvchi loginlari uchun ichki domen (o'zgartirmang)
+/* ====================================================== */
 
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Tovar nomi *</label>
-          <input type="text" id="product-name" required placeholder="Masalan: Sement M400 50kg" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
-        </div>
+const FB = "https://www.gstatic.com/firebasejs/10.12.2/";
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => Math.round(Number(n)||0).toLocaleString("ru-RU").replace(/ /g," ");
+const qtyFmt = n => { n = Number(n)||0; return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/,""); };
+const toNum = v => { const n = parseFloat(String(v ?? "").replace(/\s/g,"").replace(",", ".")); return isFinite(n) ? n : 0; };
+const pad = n => String(n).padStart(2,"0");
+const dayKey = t => { const d = new Date(t); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); };
+const timeStr = t => { const d = new Date(t); return pad(d.getHours())+":"+pad(d.getMinutes()); };
+const dateStr = t => { const d = new Date(t); return pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear(); };
+const norm = s => String(s || "").trim().toLowerCase();
+const toEmail = l => { l = norm(l); return l.includes("@") ? l : l + "@" + LOGIN_DOMAIN; };
+const shortLogin = e => String(e || "").endsWith("@" + LOGIN_DOMAIN) ? e.slice(0, -LOGIN_DOMAIN.length - 1) : e;
+const PAY = {naqd:"Naqd", karta:"Karta", click:"Click", nasiya:"Nasiya", aralash:"Aralash"};
+const PARTS = ["naqd","karta","click","nasiya"];
+const ROLE = {owner:"Ega", keeper:"Omborchi", seller:"Sotuvchi"};
+const payOf = s => s.payments || {[s.pay]: s.total || 0};
+const debtOf = s => s.debtAmount ?? (s.pay === "nasiya" ? (s.total || 0) : 0);
+const payLabel = s => s.pay === "aralash" ? "Aralash: " + PARTS.filter(k => payOf(s)[k] > 0).map(k => PAY[k] + " " + money(payOf(s)[k])).join(" + ") : (PAY[s.pay] || s.pay);
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Kategoriya</label>
-            <select id="product-category" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold">
-              <option>Sement & Quruq aralashmalar</option>
-              <option>Bo'yoq & Laklar</option>
-              <option>Kafel & Gipsokarton</option>
-              <option>Santexnika & Trubalar</option>
-              <option>Elektr jihozlari</option>
-              <option>Metall & Armatura</option>
-              <option>Asbob-uskunalar</option>
-              <option>Boshqa qurilish mollari</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">O'lchov birligi</label>
-            <select id="product-unit" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold">
-              <option value="dona">dona</option>
-              <option value="qop">qop</option>
-              <option value="kg">kg</option>
-              <option value="metr">metr</option>
-              <option value="pachka">pachka</option>
-              <option value="litr">litr</option>
-              <option value="m2">m2</option>
-            </select>
-          </div>
-        </div>
+/* ---------- state ---------- */
+let F = null, auth = null, db = null, fsx = null, ax = null;
+let me = null;            // {uid, role, name, login}
+let role = "locked";
+let products = {}, costs = {}, stock = {}, staff = {};
+let daySales = [], debtSales = [];
+let cart = [], pay = "naqd", cat = "", ready = false;
+let unsubs = [], dayUnsub = null, retUnsub = null, settingUp = false;
+let mainOwnerUid = null, dayReturns = [], extraSales = [], retSale = null, retMethod = "naqd", lowOnly = false, rcSale = null, kirimId = null;
+const isOwner = () => role === "owner";
+const isKeeper = () => role === "keeper";
+const canStock = () => role === "owner" || role === "keeper";
+const canSell = () => role === "owner" || role === "seller";
 
-        <div class="grid grid-cols-3 gap-2.5">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Tannarx *</label>
-            <input type="number" id="product-cost" required min="0" placeholder="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Sotuv narxi *</label>
-            <input type="number" id="product-price" required min="0" placeholder="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Miqdor *</label>
-            <input type="number" id="product-stock" required min="0" step="any" placeholder="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold" />
-          </div>
-        </div>
+function show(id){ ["noConfig","loginGate","setupGate","loading","app"].forEach(x => $("#" + x).hidden = x !== id); $("#nav").hidden = id !== "app"; }
+function setStatus(kind, text){ $("#dot").className = "dot " + kind; $("#statusText").textContent = text; }
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(()=> t.hidden = true, 3000); }
+function openModal(id){ $(id).hidden = false; const f = $(id).querySelector("input:not([type=checkbox]),button.primary"); if (f) setTimeout(()=>f.focus(), 30); }
+function closeAll(){ document.querySelectorAll(".modal").forEach(m => m.hidden = true); }
+const errText = e => {
+  const c = e && e.code || "";
+  if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found") || c.includes("invalid-email")) return "Login yoki parol noto'g'ri.";
+  if (c.includes("too-many-requests")) return "Juda ko'p urinish. Bir necha daqiqadan keyin qayta urinib ko'ring.";
+  if (c.includes("network")) return "Internet yo'q. Ulanishni tekshiring.";
+  if (c.includes("email-already-in-use")) return "Bu login yoki email band.";
+  if (c.includes("weak-password")) return "Parol kamida 6 belgi bo'lsin.";
+  if (c.includes("permission-denied")) return "Bunga ruxsatingiz yo'q (Firestore Rules qo'yilganini tekshiring).";
+  if (c.includes("operation-not-allowed") || c.includes("configuration-not-found")) return "Firebase'da Email/Password kirish usuli yoqilmagan: Authentication → Sign-in method → Email/Password → Enable.";
+  if (c.includes("unauthorized-domain")) return "Sayt manzili Firebase'ga qo'shilmagan: Authentication → Settings → Authorized domains.";
+  if (c.includes("not-found") || c.includes("failed-precondition")) return "Firestore bazasi yaratilmagan: Build → Firestore Database → Create database.";
+  if (c.includes("unavailable")) return "Bazaga ulanib bo'lmadi. Internetni tekshiring yoki Firestore yaratilganini tekshiring.";
+  if (c.includes("api-key")) return "Firebase sozlama kodi noto'g'ri.";
+  return "Xatolik yuz berdi (" + (c || (e && e.message) || "noma'lum") + "). Shu yozuvni Claude'ga yuboring.";
+};
+document.querySelectorAll(".modal").forEach(m => {
+  if (m.id === "cmodal") return;
+  m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) { m.hidden = true; if (m.id === "rmodal") $("#q").focus(); } });
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".modal:not(#cmodal)").forEach(m => m.hidden = true); });
+function confirmBox(title, msg, okText){
+  return new Promise(res => {
+    $("#ctitle").textContent = title; $("#cmsg").textContent = msg; $("#cok").textContent = okText || "Ha";
+    const m = $("#cmodal"); m.hidden = false;
+    const done = v => { m.hidden = true; $("#cok").onclick = null; m.removeEventListener("click", onBg); res(v); };
+    const onBg = e => { if (e.target === m || e.target.closest("[data-close]")) done(false); };
+    m.addEventListener("click", onBg);
+    $("#cok").onclick = () => done(true);
+    $("#cok").focus();
+  });
+}
+function netStatus(){ if (!navigator.onLine) setStatus("local", "Internet yo'q — sotuvlar keyin yuboriladi"); else if (me) setStatus("on", "Onlayn"); }
+addEventListener("online", netStatus); addEventListener("offline", netStatus);
 
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Kod / Artikul (ixtiyoriy)</label>
-          <input type="text" id="product-sku" placeholder="Avtomatik yaratiladi" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-mono" />
-        </div>
+/* ---------- boot ---------- */
+async function boot(){
+  if (!firebaseConfig.apiKey || firebaseConfig.apiKey === "PASTE_HERE"){ show("noConfig"); setStatus("", "Sozlanmagan"); return; }
+  try {
+    const [appM, authM, fsM] = await Promise.all([import(FB + "firebase-app.js"), import(FB + "firebase-auth.js"), import(FB + "firebase-firestore.js")]);
+    F = appM; ax = authM; fsx = fsM;
+  } catch(e){ show("loading"); $("#loading").innerHTML = "<p>Firebase yuklanmadi. Internetni tekshirib, sahifani yangilang.</p>"; setStatus("local","Xato"); return; }
+  const app = F.initializeApp(firebaseConfig);
+  auth = ax.getAuth(app);
+  try { db = fsx.initializeFirestore(app, {localCache: fsx.persistentLocalCache({tabManager: fsx.persistentMultipleTabManager()})}); }
+  catch(e){ db = fsx.getFirestore(app); }
+  setStatus("", "Ulanmoqda…");
+  ax.onAuthStateChanged(auth, onUser);
+}
 
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition">
-          Saqlash
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL 4: STOCK-IN (+KIRIM) MODAL (OWNER ONLY) -->
-  <div id="modal-kirim" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 relative">
-      <button type="button" onclick="closeKirimModal()" class="absolute right-4 top-4 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-
-      <h3 class="font-bold text-slate-900 text-base">Omborga Kirim (+Kirim)</h3>
-      <p id="kirim-product-info" class="text-xs text-slate-600"></p>
-      <input type="hidden" id="kirim-product-id" />
-
-      <div>
-        <label for="kirim-qty-input" class="block text-xs font-bold text-slate-700 mb-1">Qo'shiladigan miqdor</label>
-        <input
-          type="number"
-          id="kirim-qty-input"
-          min="0.01"
-          step="any"
-          value="10"
-          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-base font-extrabold text-slate-900"
-        />
-      </div>
-
-      <button type="button" onclick="confirmKirim()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">
-        Kirimni tasdiqlash
-      </button>
-    </div>
-  </div>
-
-  <!-- MODAL 5: ADD STAFF (OWNER OSIMXON ONLY) -->
-  <div id="modal-staff" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 relative">
-      <button type="button" onclick="closeStaffModal()" class="absolute right-4 top-4 p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-
-      <h3 class="font-bold text-slate-900 text-base">Yangi Xodim Qo'shish</h3>
-      <form onsubmit="saveNewStaff(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Login *</label>
-          <input type="text" id="new-staff-username" required placeholder="Masalan: sardor" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Parol *</label>
-          <input type="text" id="new-staff-password" required placeholder="Masalan: 1234" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Rol</label>
-          <select id="new-staff-role" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold">
-            <option value="cashier">Sotuvchi (Kassa, Nasiya, Ombor, Tarix)</option>
-            <option value="owner">Ega (To'liq huquq)</option>
-          </select>
-        </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
-          Qo'shish
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL 6: RECEIPT VIEW / PRINT -->
-  <div id="modal-receipt" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
-      <div id="printable-receipt" class="p-4 border border-dashed border-slate-300 rounded-xl font-mono text-xs space-y-2.5 text-slate-800">
-        <div class="text-center border-b border-dashed border-slate-300 pb-2.5">
-          <p class="font-extrabold text-base tracking-wider">ALVEX</p>
-          <p class="text-[11px] text-slate-500">Qurilish mollari do'koni</p>
-          <p id="rcpt-address" class="text-[11px] text-slate-500"></p>
-          <p id="rcpt-phone" class="text-[11px] text-slate-500"></p>
-        </div>
-        <div id="rcpt-meta" class="text-[11px] space-y-0.5"></div>
-        <div id="rcpt-items" class="border-y border-dashed border-slate-300 py-2 space-y-1.5"></div>
-        <div id="rcpt-summary" class="space-y-1"></div>
-        <p class="text-center text-[10px] text-slate-500 pt-2">Xaridingiz uchun rahmat!</p>
-      </div>
-
-      <div class="flex gap-2">
-        <button type="button" onclick="window.print()" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
-          <i data-lucide="printer" class="w-4 h-4 text-amber-400"></i>
-          <span>Chop etish</span>
-        </button>
-        <button type="button" onclick="closeReceiptModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
-          Yopish
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- APPLICATION JAVASCRIPT                                                -->
-  <!-- ===================================================================== -->
-  <script>
-    const DB_KEY = 'ALVEX_STORE_DB_V1';
-    const SESSION_KEY = 'ALVEX_SESSION_USER_V1';
-
-    const DEFAULT_STAFF = [
-      { id: 'u-osimxon', username: 'Osimxon', password: '123', role: 'owner', roleTitle: 'Ega', active: true },
-      { id: 'u-otabek', username: 'otabek', password: '123', role: 'cashier', roleTitle: 'Sotuvchi', active: true }
-    ];
-
-    let db = {
-      users: [],
-      products: [], // Starts empty so the owner enters real store products
-      sales: [],    // Completed sales / receipts
-      nasiya: [],   // Itemized credit ledger entries
-      settings: {
-        phone: '+998 90 123 45 67',
-        address: 'Qurilish mollari bozori'
-      }
-    };
-
-    let runtime = {
-      currentUser: null,
-      cart: [],
-      checkoutPayment: 'Naqd'
-    };
-
-    // --- INITIALIZATION ---
-    function initApp() {
-      loadDatabase();
-      restoreSession();
-      renderAll();
-      lucide.createIcons();
+async function onUser(user){
+  if (settingUp) return;
+  stopData();
+  if (!user){
+    me = null; role = "locked"; document.body.dataset.role = "locked"; $("#who").hidden = true;
+    let hasOwner = true;
+    try { const o = await fsx.getDoc(fsx.doc(db, "meta", "owner")); hasOwner = o.exists(); } catch(e){}
+    show(hasOwner ? "loginGate" : "setupGate");
+    setStatus("", navigator.onLine ? "Kirilmagan" : "Internet yo'q");
+    setTimeout(() => (hasOwner ? $("#lg-login") : $("#su-name")).focus(), 50);
+    return;
+  }
+  show("loading");
+  const ref = fsx.doc(db, "users", user.uid);
+  let first = true;
+  unsubs.push(fsx.onSnapshot(ref, snap => {
+    const d = snap.data();
+    if (!snap.exists() || d.active === false){
+      if (snap.metadata.fromCache && !snap.exists()) return;
+      toast(snap.exists() ? "Bu login o'chirib qo'yilgan." : "Bu akkauntga kassaga kirish ruxsati berilmagan.");
+      ax.signOut(auth); return;
     }
-
-    function loadDatabase() {
-      try {
-        const raw = localStorage.getItem(DB_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          db = {
-            users: Array.isArray(parsed.users) && parsed.users.length ? parsed.users : cloneDefaultStaff(),
-            products: Array.isArray(parsed.products) ? parsed.products : [],
-            sales: Array.isArray(parsed.sales) ? parsed.sales : [],
-            nasiya: Array.isArray(parsed.nasiya) ? parsed.nasiya : [],
-            settings: parsed.settings || { phone: '+998 90 123 45 67', address: 'Qurilish mollari bozori' }
-          };
-        } else {
-          resetToCleanDB();
-        }
-      } catch (err) {
-        resetToCleanDB();
-        showToast("Xotira tiklandi, toza baza yaratildi.", "warning");
-      }
+    const newRole = ROLE[d.role] ? d.role : "seller";
+    if (!first && me && me.role !== newRole){ location.reload(); return; }
+    me = {uid: user.uid, role: newRole, name: d.name || shortLogin(user.email), login: shortLogin(user.email)};
+    role = me.role; document.body.dataset.role = role;
+    $("#whoName").textContent = me.name; $("#whoRole").textContent = ROLE[role]; $("#who").hidden = false;
+    $("#reportTab").textContent = isOwner() ? "Hisobot" : "Mening sotuvlarim";
+    if (first){
+      first = false; startData(); show("app"); netStatus();
+      let t = "sale"; try { t = localStorage.getItem("qk-tab") || "sale"; } catch(e){}
+      const allowed = ["products"].concat(canSell() ? ["sale","debts","report"] : []).concat(isOwner() ? ["staff"] : []);
+      if (!allowed.includes(t)) t = canSell() ? "sale" : "products";
+      selectTab(t);
     }
+    renderAll();
+  }, e => { toast(errText(e)); ax.signOut(auth); }));
+}
 
-    function cloneDefaultStaff() {
-      return JSON.parse(JSON.stringify(DEFAULT_STAFF));
+function stopData(){ unsubs.forEach(u => { try { u(); } catch(e){} }); unsubs = []; if (dayUnsub){ dayUnsub(); dayUnsub = null; } if (retUnsub){ retUnsub(); retUnsub = null; }
+  dayReturns = []; extraSales = [];
+  products = {}; costs = {}; stock = {}; staff = {}; daySales = []; debtSales = []; ready = false; cart = []; }
+
+function startData(){
+  const C = n => fsx.collection(db, n);
+  const err = e => { if (e && e.code === "permission-denied") toast("Ruxsat yo'q: " + (e.message || "")); };
+  unsubs.push(fsx.onSnapshot(C("products"), s => { products = {}; s.forEach(d => products[d.id] = {...d.data(), id: d.id}); ready = true; renderAll(); }, err));
+  unsubs.push(fsx.onSnapshot(C("stock"), s => { stock = {}; s.forEach(d => stock[d.id] = Number(d.data().qty) || 0); renderGrid(); renderCart(); renderProducts(); }, err));
+  if (canStock()) unsubs.push(fsx.onSnapshot(C("costs"), s => { costs = {}; s.forEach(d => costs[d.id] = Number(d.data().cost) || 0); renderProducts(); renderReport(); }, err));
+  if (isOwner()){
+    unsubs.push(fsx.onSnapshot(C("users"), s => { staff = {}; s.forEach(d => staff[d.id] = {...d.data(), id: d.id}); renderStaff(); }, err));
+    fsx.getDoc(fsx.doc(db, "meta", "owner")).then(o => { mainOwnerUid = o.exists() ? o.data().uid : null; renderStaff(); }).catch(() => {});
+  }
+  if (canSell()){
+    const dq = isOwner() ? fsx.query(C("sales"), fsx.where("debtOpen", "==", true))
+                         : fsx.query(C("sales"), fsx.where("seller", "==", me.uid), fsx.where("debtOpen", "==", true));
+    unsubs.push(fsx.onSnapshot(dq, s => { debtSales = s.docs.map(d => ({...d.data(), id: d.id})); renderReport(); renderDebts(); }, err));
+    watchDay();
+  }
+}
+function watchDay(){
+  if (dayUnsub){ dayUnsub(); dayUnsub = null; }
+  const day = $("#rdate").value || dayKey(Date.now());
+  const C = fsx.collection(db, "sales");
+  const q = isOwner() ? fsx.query(C, fsx.where("day", "==", day)) : fsx.query(C, fsx.where("seller", "==", me.uid), fsx.where("day", "==", day));
+  dayUnsub = fsx.onSnapshot(q, s => { daySales = s.docs.map(d => ({...d.data(), id: d.id})).sort((a,b) => b.createdAt - a.createdAt); renderReport(); }, () => {});
+  if (retUnsub){ retUnsub(); retUnsub = null; }
+  const R = fsx.collection(db, "returns");
+  const rq = isOwner() ? fsx.query(R, fsx.where("day", "==", day)) : fsx.query(R, fsx.where("seller", "==", me.uid), fsx.where("day", "==", day));
+  retUnsub = fsx.onSnapshot(rq, s => { dayReturns = s.docs.map(d => ({...d.data(), id: d.id})).sort((a,b) => b.createdAt - a.createdAt); renderReport(); }, () => {});
+}
+const newId = n => fsx.doc(fsx.collection(db, n)).id;
+const bg = (p, what) => p.catch(e => toast((what ? what + ": " : "") + errText(e)));
+
+/* ---------- login ---------- */
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("#lgErr"); err.textContent = "";
+  const l = $("#lg-login").value, p = $("#lg-pass").value;
+  if (!norm(l) || !p){ err.textContent = "Login va parolni yozing."; return; }
+  const btn = $("#lgBtn"); btn.disabled = true;
+  try {
+    await ax.setPersistence(auth, $("#lg-remember").checked ? ax.browserLocalPersistence : ax.browserSessionPersistence);
+    await ax.signInWithEmailAndPassword(auth, toEmail(l), p);
+    $("#lg-pass").value = "";
+  } catch(x){ err.textContent = errText(x); $("#lg-pass").value = ""; $("#lg-pass").focus(); }
+  finally { btn.disabled = false; }
+});
+$("#forgot").addEventListener("click", async () => {
+  const err = $("#lgErr"); const l = norm($("#lg-login").value);
+  if (!l.includes("@")){ err.textContent = "Sotuvchi parolni unutsa, do'kon egasi yangi login beradi. Ega bo'lsangiz, yuqoriga emailingizni yozib, qayta bosing."; return; }
+  try { await ax.sendPasswordResetEmail(auth, l); err.textContent = ""; toast("Parolni tiklash xati " + l + " manziliga yuborildi."); }
+  catch(x){ err.textContent = errText(x); }
+});
+$("#setupForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("#suErr"); err.textContent = "";
+  const name = $("#su-name").value.trim(), email = norm($("#su-email").value), p = $("#su-pass").value;
+  if (!name){ err.textContent = "Ismingizni yozing."; return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ err.textContent = "Emailni to'g'ri yozing."; return; }
+  if (p.length < 6){ err.textContent = "Parol kamida 6 belgi bo'lsin."; return; }
+  if (p !== $("#su-pass2").value){ err.textContent = "Parollar bir xil emas."; return; }
+  const btn = $("#suBtn"); btn.disabled = true; settingUp = true;
+  try {
+    let user;
+    try { user = (await ax.createUserWithEmailAndPassword(auth, email, p)).user; }
+    catch(x){
+      // Oldingi urinishda akkaunt ochilib, baza yozuvi qolib ketgan bo'lsa: shu parol bilan kirib, davom etamiz.
+      if (String(x && x.code).includes("email-already-in-use")) user = (await ax.signInWithEmailAndPassword(auth, email, p)).user;
+      else throw x;
     }
+    const o = await fsx.getDoc(fsx.doc(db, "meta", "owner"));
+    if (!o.exists()) await fsx.setDoc(fsx.doc(db, "meta", "owner"), {uid: user.uid, createdAt: Date.now()});
+    else if (o.data().uid !== user.uid){ const e = new Error("owner"); e.code = "permission-denied"; throw e; }
+    await fsx.setDoc(fsx.doc(db, "users", user.uid), {name, role: "owner", login: email, active: true, createdAt: Date.now()});
+    settingUp = false; onUser(user);
+  } catch(x){ settingUp = false; if (auth.currentUser) ax.signOut(auth); err.textContent = x && x.code === "permission-denied" ? "Kassaning egasi allaqachon bor. Kirish oynasidan kiring." : errText(x); }
+  finally { btn.disabled = false; }
+});
+$("#logout").addEventListener("click", async () => { closeAll(); await ax.signOut(auth); });
+$("#chpass").addEventListener("click", () => { ["cp-old","cp-new","cp-new2"].forEach(i => $("#" + i).value = ""); $("#cpErr").textContent = ""; openModal("#cpmodal"); });
+$("#cpform").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("#cpErr"); err.textContent = "";
+  const o = $("#cp-old").value, n = $("#cp-new").value;
+  if (n.length < 6){ err.textContent = "Yangi parol kamida 6 belgi bo'lsin."; return; }
+  if (n !== $("#cp-new2").value){ err.textContent = "Yangi parollar bir xil emas."; return; }
+  const btn = $("#cpOk"); btn.disabled = true;
+  try {
+    const u = auth.currentUser;
+    await ax.reauthenticateWithCredential(u, ax.EmailAuthProvider.credential(u.email, o));
+    await ax.updatePassword(u, n);
+    $("#cpmodal").hidden = true; toast("Parol o'zgartirildi");
+  } catch(x){ err.textContent = (x.code||"").includes("credential") || (x.code||"").includes("wrong-password") ? "Hozirgi parol noto'g'ri." : errText(x); }
+  finally { btn.disabled = false; }
+});
 
-    function resetToCleanDB() {
-      db = {
-        users: cloneDefaultStaff(),
-        products: [],
-        sales: [],
-        nasiya: [],
-        settings: {
-          phone: '+998 90 123 45 67',
-          address: 'Qurilish mollari bozori'
-        }
-      };
-      saveDatabase();
+/* ---------- tabs ---------- */
+function selectTab(t){
+  document.querySelectorAll("#nav button").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === t));
+  ["sale","products","debts","report","staff"].forEach(x => $("#tab-" + x).hidden = x !== t);
+  if (t === "report") renderReport();
+  if (t === "debts") renderDebts();
+  if (t === "staff") renderStaff();
+  updateMbar();
+  try { localStorage.setItem("qk-tab", t); } catch(e){}
+}
+document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => selectTab(b.dataset.tab)));
+
+/* ---------- render ---------- */
+const list = () => Object.values(products).sort((a,b) => (a.cat||"").localeCompare(b.cat||"") || (a.name||"").localeCompare(b.name||""));
+const qtyOf = id => Number(stock[id]) || 0;
+function stockState(p){ const s = qtyOf(p.id); if (s <= 0) return "out"; if (s <= (Number(p.min)||0)) return "low"; return "ok"; }
+function renderAll(){ renderCats(); renderGrid(); renderCart(); renderProducts(); renderReport(); renderStaff(); }
+
+function renderCats(){
+  const cats = [...new Set(list().map(p => p.cat).filter(Boolean))];
+  if (cat && !cats.includes(cat)) cat = "";
+  $("#cats").innerHTML = [`<button class="chip" data-cat="" aria-pressed="${cat===""}">Hammasi</button>`]
+    .concat(cats.map(c => `<button class="chip" data-cat="${esc(c)}" aria-pressed="${cat===c}">${esc(c)}</button>`)).join("");
+  $("#catlist").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
+}
+$("#cats").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; cat = b.dataset.cat; renderCats(); renderGrid(); });
+function filtered(){
+  const q = $("#q").value.trim().toLowerCase();
+  return list().filter(p => (!cat || p.cat === cat) && (!q || (p.name||"").toLowerCase().includes(q) || (p.code||"").includes(q)));
+}
+function renderGrid(){
+  const items = filtered(), g = $("#grid");
+  if (!ready){ g.innerHTML = `<div class="empty" style="grid-column:1/-1">Yuklanmoqda…</div>`; return; }
+  if (!Object.keys(products).length){ g.innerHTML = `<div class="empty" style="grid-column:1/-1">${isOwner() ? "Hali mahsulot yo'q. <b>Mahsulotlar</b> bo'limida birinchi mahsulotni qo'shing." : "Hali mahsulot yo'q. Do'kon egasi qo'shgach, shu yerda chiqadi."}</div>`; return; }
+  if (!items.length){ g.innerHTML = `<div class="empty" style="grid-column:1/-1">Hech narsa topilmadi.</div>`; return; }
+  g.innerHTML = items.map(p => {
+    const st = stockState(p);
+    const sl = st === "out" ? "Tugagan" : `Qoldiq: ${qtyFmt(qtyOf(p.id))} ${esc(p.unit)}`;
+    const inc = cart.find(l => l.id === p.id);
+    return `<button class="card${inc ? " in" : ""}" data-id="${esc(p.id)}">${inc ? `<span class="incart">${qtyFmt(inc.qty)}</span>` : ""}
+      <span class="cat">${esc(p.cat||"—")}</span>
+      <span class="nm">${esc(p.name)}</span>
+      <span class="stock ${st==="ok"?"":st}">${sl}</span>
+      <span class="pr num">${money(p.price)} <small>so'm / ${esc(p.unit)}</small></span>
+    </button>`;
+  }).join("");
+}
+$("#grid").addEventListener("click", e => { const c = e.target.closest(".card"); if (c) addToCart(c.dataset.id); });
+$("#q").addEventListener("input", renderGrid);
+$("#q").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  const v = e.target.value.trim(); if (!v) return;
+  const byCode = list().find(p => p.code && p.code === v);
+  const items = filtered();
+  const hit = byCode || (items.length === 1 ? items[0] : null);
+  if (hit){ addToCart(hit.id); e.target.value = ""; renderGrid(); }
+  else if (!items.length) toast("Bunday mahsulot topilmadi");
+});
+
+/* ---------- cart ---------- */
+function addToCart(id){ const l = cart.find(x => x.id === id); if (l) l.qty = +(l.qty + 1).toFixed(3); else cart.push({id, qty: 1}); renderCart(); }
+function cartLines(){ return cart.filter(l => products[l.id]).map(l => { const p = products[l.id]; return {...l, p, sum: Math.round(p.price * l.qty)}; }); }
+function totals(){
+  const lines = cartLines(), subtotal = lines.reduce((a,l) => a + l.sum, 0);
+  const discount = Math.min(Math.max(0, Math.round(toNum($("#discount").value))), subtotal);
+  return {lines, subtotal, discount, total: subtotal - discount};
+}
+function renderCart(){
+  const {lines, subtotal, total} = totals();
+  $("#lines").innerHTML = lines.length ? lines.map(l => {
+    const have = qtyOf(l.id), over = l.qty > have;
+    return `<div class="line" data-id="${esc(l.id)}">
+      <span class="nm">${esc(l.p.name)}</span><span class="sum num">${money(l.sum)}</span>
+      <span class="qty"><button data-d="-1" aria-label="Kamaytirish">−</button><input class="num" value="${qtyFmt(l.qty)}" inputmode="decimal" aria-label="Miqdor"><button data-d="1" aria-label="Ko'paytirish">+</button>
+        <span class="unit">${esc(l.p.unit)} × ${money(l.p.price)}</span></span>
+      <button class="rm">olib tashlash</button>
+      ${over ? `<span class="stock low" style="grid-column:1/-1">Omborda ${qtyFmt(have)} ${esc(l.p.unit)} bor</span>` : ""}
+    </div>`;
+  }).join("") : `<div class="empty" style="border:0;border-radius:0">Mahsulot ustiga bosing yoki shtrix-kodni o'qiting</div>`;
+  $("#subtotal").textContent = money(subtotal);
+  $("#total").textContent = money(total);
+  $("#checkout").disabled = !lines.length;
+  renderGrid(); updateMbar();
+}
+function updateMbar(){
+  const {lines, total} = totals();
+  const on = !!me && canSell() && !$("#tab-sale").hidden && lines.length > 0;
+  $("#mbar").hidden = !on; document.body.classList.toggle("has-mbar", on);
+  if (on){ $("#mbarN").textContent = lines.length + " ta mahsulot"; $("#mbarT").textContent = money(total) + " so'm"; }
+}
+$("#mbarGo").addEventListener("click", () => $("#checkout").click());
+$("#lines").addEventListener("click", e => {
+  const row = e.target.closest(".line"); if (!row) return;
+  const l = cart.find(x => x.id === row.dataset.id); if (!l) return;
+  if (e.target.closest(".rm")){ cart = cart.filter(x => x !== l); renderCart(); return; }
+  const b = e.target.closest("button[data-d]");
+  if (b){ l.qty = +(l.qty + Number(b.dataset.d)).toFixed(3); if (l.qty <= 0) cart = cart.filter(x => x !== l); renderCart(); }
+});
+$("#lines").addEventListener("change", e => {
+  if (!e.target.matches(".qty input")) return;
+  const l = cart.find(x => x.id === e.target.closest(".line").dataset.id); if (!l) return;
+  const v = toNum(e.target.value);
+  if (v <= 0) cart = cart.filter(x => x !== l); else l.qty = +v.toFixed(3);
+  renderCart();
+});
+$("#clearCart").addEventListener("click", resetSale);
+$("#discount").addEventListener("input", renderCart);
+
+/* ---------- payment ---------- */
+$("#checkout").addEventListener("click", () => {
+  const t = totals(); if (!t.lines.length) return;
+  $("#payTotal").textContent = money(t.total) + " so'm";
+  $("#saleErr").textContent = "";
+  $("#debtItems").innerHTML = t.lines.map(l => `<div class="row"><span>${esc(l.p.name)} — ${qtyFmt(l.qty)} ${esc(l.p.unit)}</span><span class="num">${money(l.sum)}</span></div>`).join("");
+  setPay(pay);
+  $("#paymodal").hidden = false;
+});
+function setPay(p){
+  pay = p;
+  $("#pays").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.pay === p));
+  $("#cashBox").hidden = p !== "naqd";
+  $("#mixBox").hidden = p !== "aralash";
+  updateMix(); updateChange();
+  const f = p === "naqd" ? "#given" : p === "aralash" ? "#m-naqd" : p === "nasiya" ? "#custName" : null;
+  if (f) setTimeout(() => $(f).focus(), 30);
+}
+function mixVals(){ const o = {}; PARTS.forEach(k => o[k] = Math.max(0, Math.round(toNum($("#m-" + k).value)))); return o; }
+function updateMix(){
+  const {total} = totals(), v = mixVals();
+  const left = total - PARTS.reduce((a,k) => a + v[k], 0);
+  const el = $("#mixLeft");
+  el.textContent = left === 0 ? "0 ✓" : left > 0 ? money(left) : "ortiqcha: " + money(-left);
+  el.style.color = left === 0 ? "var(--ok)" : "var(--bad)";
+  $("#debtBox").hidden = !(pay === "nasiya" || (pay === "aralash" && v.nasiya > 0));
+}
+function updateChange(){
+  const {total} = totals(), g = Math.round(toNum($("#given").value)), el = $("#change");
+  if (!g){ el.textContent = "—"; el.style.color = ""; return; }
+  const d = g - total; el.textContent = d >= 0 ? money(d) : "yetmaydi: " + money(-d); el.style.color = d >= 0 ? "var(--ok)" : "var(--bad)";
+}
+$("#given").addEventListener("input", updateChange);
+$("#pays").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setPay(b.dataset.pay); });
+$("#mixBox").addEventListener("input", updateMix);
+$("#mixBox").addEventListener("click", e => {
+  const b = e.target.closest("[data-rest]"); if (!b) return;
+  const k = b.dataset.rest, {total} = totals(), v = mixVals();
+  const others = PARTS.filter(x => x !== k).reduce((a,x) => a + v[x], 0);
+  $("#m-" + k).value = Math.max(0, total - others) || "";
+  updateMix();
+});
+function resetSale(){
+  cart = []; pay = "naqd"; $("#discount").value = "0";
+  ["given","custName","custPhone","custNote","m-naqd","m-karta","m-click","m-nasiya"].forEach(i => $("#" + i).value = "");
+  $("#saleErr").textContent = ""; renderCart();
+}
+$("#payform").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = totals(); if (!t.lines.length){ $("#paymodal").hidden = true; return; }
+  const err = $("#saleErr"); err.textContent = "";
+  let payments;
+  if (pay === "aralash"){
+    payments = mixVals();
+    const s = PARTS.reduce((a,k) => a + payments[k], 0);
+    if (s !== t.total){ err.textContent = s < t.total ? `Yana ${money(t.total - s)} so'm taqsimlanmagan.` : `Summa ${money(s - t.total)} so'mga ortiq.`; return; }
+    if (PARTS.filter(k => payments[k] > 0).length < 2){ err.textContent = "Aralash to'lovda kamida ikki tur bo'lsin. Bitta tur bo'lsa, o'shani tanlang."; return; }
+  } else { payments = {naqd:0, karta:0, click:0, nasiya:0}; payments[pay] = t.total; }
+  const debt = payments.nasiya;
+  const name = $("#custName").value.trim(), phone = $("#custPhone").value.trim(), note = $("#custNote").value.trim();
+  if (debt > 0){
+    if (!name){ err.textContent = "Nasiya kimga berilayotganini yozing."; $("#custName").focus(); return; }
+    if (phone.replace(/\D/g, "").length < 9){ err.textContent = "Mijozning telefon raqamini to'liq yozing."; $("#custPhone").focus(); return; }
+  }
+  const given = pay === "naqd" ? Math.round(toNum($("#given").value)) : 0;
+  if (given && given < t.total){ err.textContent = "Berilgan pul to'lov summasidan kam."; return; }
+  const now = Date.now(), id = newId("sales");
+  const sale = {
+    no: dayKey(now).replace(/-/g,"").slice(2) + "-" + id.slice(-4).toUpperCase(),
+    createdAt: now, day: dayKey(now), seller: me.uid, sellerName: me.name,
+    items: t.lines.map(l => ({pid: l.id, name: l.p.name, unit: l.p.unit, price: l.p.price, qty: l.qty, sum: l.sum})),
+    subtotal: t.subtotal, discount: t.discount, total: t.total, pay, payments, given,
+    customer: debt > 0 ? name : "", phone: debt > 0 ? phone : "", note: debt > 0 ? note : "",
+    debtAmount: debt, debtOpen: debt > 0, returned: {}, returnedTotal: 0
+  };
+  // Internet bo'lmasa ham ishlaydi: yozuv qurilmada saqlanadi va internet kelganda yuboriladi.
+  bg(fsx.setDoc(fsx.doc(db, "sales", id), sale), "Sotuv saqlanmadi");
+  t.lines.forEach(l => bg(fsx.setDoc(fsx.doc(db, "stock", l.id), {qty: fsx.increment(-l.qty)}, {merge: true})));
+  $("#paymodal").hidden = true;
+  showReceipt({...sale, id});
+  resetSale();
+});
+
+/* ---------- receipt ---------- */
+function receiptText(s){
+  const W = 34, line = "-".repeat(W);
+  const lr = (a,b) => { a = String(a); b = String(b); const sp = W - a.length - b.length; return sp > 0 ? a + " ".repeat(sp) + b : a + "\n" + " ".repeat(Math.max(0, W - b.length)) + b; };
+  const out = [STORE_NAME, "Chek № " + s.no, dateStr(s.createdAt) + " " + timeStr(s.createdAt), "Sotuvchi: " + (s.sellerName || ""), line];
+  (s.items||[]).forEach(i => { out.push(i.name); out.push(lr("  " + qtyFmt(i.qty) + " " + i.unit + " × " + money(i.price), money(i.sum))); });
+  out.push(line);
+  if (s.discount){ out.push(lr("Jami", money(s.subtotal))); out.push(lr("Chegirma", "-" + money(s.discount))); }
+  out.push(lr("TO'LOV", money(s.total) + " so'm"));
+  const pv = payOf(s);
+  if (s.pay === "aralash"){ out.push("To'lov turi: Aralash"); PARTS.forEach(k => { if (pv[k] > 0) out.push(lr("  " + PAY[k], money(pv[k]))); }); }
+  else out.push(lr("To'lov turi", PAY[s.pay] || s.pay));
+  if (s.pay === "naqd" && s.given){ out.push(lr("Berildi", money(s.given))); out.push(lr("Qaytim", money(s.given - s.total))); }
+  if (s.returnedTotal > 0) out.push(lr("Qaytarilgan", "-" + money(s.returnedTotal)));
+  if (debtOf(s) > 0 || (s.pay === "nasiya" || (payOf(s).nasiya > 0))){
+    out.push(line, lr("NASIYA", money(debtOf(s)) + " so'm"), lr("Mijoz", s.customer));
+    if (s.phone) out.push(lr("Tel", s.phone));
+    if (s.note) out.push("Izoh: " + s.note);
+    out.push(s.debtOpen ? "Holati: to'lanmagan" : "Holati: to'langan " + (s.paidAt ? dateStr(s.paidAt) : ""));
+  }
+  out.push(line, "Xaridingiz uchun rahmat!");
+  return out.join("\n");
+}
+function showReceipt(s){ rcSale = s; $("#rtext").textContent = receiptText(s); $("#rreturn").hidden = !(s.id && canReturn(s)); openModal("#rmodal"); }
+$("#rreturn").addEventListener("click", () => { $("#rmodal").hidden = true; if (rcSale) openReturn(rcSale); });
+const leftQty = (s, i) => +(i.qty - ((s.returned || {})[i.pid] || 0)).toFixed(3);
+const canReturn = s => !!me && canSell() && (isOwner() || s.seller === me.uid) && (s.items || []).some(i => leftQty(s, i) > 0);
+$("#rcopy").addEventListener("click", () => {
+  const txt = $("#rtext").textContent;
+  const sel = () => { const r = document.createRange(); r.selectNodeContents($("#rtext")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Matn belgilandi, nusxa oling"); };
+  try { navigator.clipboard.writeText(txt).then(() => toast("Chek nusxalandi"), sel); } catch(e){ sel(); }
+});
+$("#rprint").addEventListener("click", () => { $("#printArea").textContent = $("#rtext").textContent; window.print(); });
+
+/* ---------- products ---------- */
+let editing = null;
+function renderProducts(){
+  const q = $("#pq").value.trim().toLowerCase(), n = Object.keys(products).length;
+  const own = canStock(), cols = own ? 7 : 5;
+  const low = list().filter(p => stockState(p) !== "ok").length;
+  if (!low) lowOnly = false;
+  const lb = $("#lowbar"); lb.hidden = !own || !low;
+  if (own && low) lb.innerHTML = `<span><b>${low}</b> ta mahsulot kam qolgan yoki tugagan.</span><button class="link" id="lowToggle">${lowOnly ? "Hammasini ko'rsatish" : "Faqat shularni ko'rsatish"}</button>`;
+  const items = list().filter(p => (!lowOnly || stockState(p) !== "ok") && (!q || (p.name||"").toLowerCase().includes(q) || (p.cat||"").toLowerCase().includes(q) || (p.code||"").includes(q)));
+  $("#pcount").textContent = n ? "· " + n : "";
+  if (!items.length){ $("#ptable").innerHTML = `<tr><td colspan="${cols}" style="text-align:center;color:var(--muted);padding:28px">${n ? "Topilmadi" : (own ? "Mahsulot yo'q. «+ Yangi mahsulot» tugmasini bosing." : "Mahsulot yo'q.")}</td></tr>`; return; }
+  $("#ptable").innerHTML = items.map(p => {
+    const st = stockState(p);
+    const pill = st === "out" ? `<span class="pill out">tugagan</span>` : st === "low" ? `<span class="pill low">kam</span>` : "";
+    return `<tr>
+      <td><span class="nm">${esc(p.name)}</span></td>
+      <td>${esc(p.cat||"—")}</td>
+      <td class="num">${esc(p.code||"—")}</td>
+      <td class="r num">${money(p.price)}</td>
+      ${own ? `<td class="r num">${costs[p.id] ? money(costs[p.id]) : "—"}</td>` : ""}
+      <td class="r num">${qtyFmt(qtyOf(p.id))} ${esc(p.unit)} ${pill}</td>
+      ${own ? `<td class="r"><span class="acts"><button class="link" data-kirim="${esc(p.id)}">Kirim</button><button class="link" data-edit="${esc(p.id)}">Tahrirlash</button></span></td>` : ""}
+    </tr>`;
+  }).join("");
+}
+$("#pq").addEventListener("input", renderProducts);
+$("#ptable").addEventListener("click", e => {
+  if (!canStock()) return;
+  const k = e.target.closest("[data-kirim]"); if (k){ openKirim(k.dataset.kirim); return; }
+  const b = e.target.closest("[data-edit]"); if (b) openProduct(b.dataset.edit);
+});
+$("#addProduct").addEventListener("click", () => { if (canStock()) openProduct(null); });
+$("#lowbar").addEventListener("click", e => { if (e.target.closest("#lowToggle")){ lowOnly = !lowOnly; renderProducts(); } });
+function openKirim(id){
+  const p = products[id]; if (!p) return; kirimId = id;
+  $("#kname").textContent = p.name; $("#kcur").textContent = "Hozir omborda: " + qtyFmt(qtyOf(id)) + " " + p.unit;
+  $("#k-qty").value = ""; $("#k-cost").value = ""; $("#kerr").textContent = "";
+  openModal("#kmodal");
+}
+$("#kform").addEventListener("submit", e => {
+  e.preventDefault();
+  const q = +toNum($("#k-qty").value).toFixed(3), p = products[kirimId];
+  if (q <= 0){ $("#kerr").textContent = "Kelgan miqdorni yozing."; return; }
+  bg(fsx.setDoc(fsx.doc(db, "stock", kirimId), {qty: fsx.increment(q)}, {merge: true}), "Saqlanmadi");
+  const c = Math.round(toNum($("#k-cost").value)); if (c > 0) bg(fsx.setDoc(fsx.doc(db, "costs", kirimId), {cost: c}));
+  $("#kmodal").hidden = true; toast("Omborga qo'shildi: " + qtyFmt(q) + " " + (p ? p.unit : ""));
+});
+function openProduct(id){
+  editing = id; const p = id ? products[id] : {unit: "dona", min: 5};
+  $("#ptitle").textContent = id ? "Mahsulotni tahrirlash" : "Yangi mahsulot";
+  $("#f-name").value = p.name || ""; $("#f-cat").value = p.cat || (cat || "");
+  $("#f-unit").value = p.unit || "dona"; $("#f-price").value = p.price ?? ""; $("#f-cost").value = (id && costs[id]) || "";
+  $("#f-stock").value = qtyFmt(id ? qtyOf(id) : 0); $("#f-min").value = qtyFmt(p.min ?? 5); $("#f-code").value = p.code || "";
+  $("#pdelete").hidden = !id; $("#perr").textContent = "";
+  openModal("#pmodal");
+}
+$("#pform").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("#f-name").value.trim(), price = Math.round(toNum($("#f-price").value));
+  if (!name){ $("#perr").textContent = "Mahsulot nomini yozing."; return; }
+  if (price <= 0){ $("#perr").textContent = "Sotish narxi 0 dan katta bo'lsin."; return; }
+  const code = $("#f-code").value.trim();
+  if (code && list().some(p => p.code === code && p.id !== editing)){ $("#perr").textContent = "Bu shtrix-kod boshqa mahsulotda bor."; return; }
+  const id = editing || newId("products");
+  const p = {name, cat: $("#f-cat").value.trim(), unit: $("#f-unit").value, price, min: toNum($("#f-min").value), code, updatedAt: Date.now()};
+  bg(fsx.setDoc(fsx.doc(db, "products", id), p), "Mahsulot saqlanmadi");
+  bg(fsx.setDoc(fsx.doc(db, "costs", id), {cost: Math.round(toNum($("#f-cost").value))}));
+  bg(fsx.setDoc(fsx.doc(db, "stock", id), {qty: +toNum($("#f-stock").value).toFixed(3)}));
+  $("#pmodal").hidden = true; toast(editing ? "Saqlandi" : "Mahsulot qo'shildi");
+});
+$("#pdelete").addEventListener("click", async () => {
+  const id = editing, p = products[id]; if (!p) return;
+  $("#pmodal").hidden = true;
+  if (!(await confirmBox("Mahsulotni o'chirish", `«${p.name}» o'chirilsinmi? Eski cheklarda u saqlanib qoladi.`, "O'chirish"))) return;
+  bg(fsx.deleteDoc(fsx.doc(db, "products", id))); bg(fsx.deleteDoc(fsx.doc(db, "costs", id))); bg(fsx.deleteDoc(fsx.doc(db, "stock", id)));
+  cart = cart.filter(l => l.id !== id); renderCart(); toast("O'chirildi");
+});
+
+/* ---------- report ---------- */
+$("#rdate").value = dayKey(Date.now());
+$("#rdate").addEventListener("change", () => { if (me) watchDay(); });
+$("#rtoday").addEventListener("click", () => { $("#rdate").value = dayKey(Date.now()); if (me) watchDay(); });
+function renderReport(){
+  if (!me || $("#tab-report").hidden) return;
+  const ds = daySales, rs = dayReturns, own = isOwner();
+  const sum = (arr, k) => arr.reduce((a,s) => a + (k ? (Number(payOf(s)[k]) || 0) : (s.total || 0)), 0);
+  const rsum = k => rs.filter(r => !k || r.method === k).reduce((a,r) => a + (r.total || 0), 0);
+  const kpi = (l, v, sub) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${sub||""}</small></div>`;
+  const gross = sum(ds), ret = rsum();
+  let html = kpi("Sof savdo", money(gross - ret), ds.length + " ta chek" + (rs.length ? " · " + rs.length + " ta qaytarish" : "")) +
+    kpi("Naqd (kassada)", money(sum(ds,"naqd") - rsum("naqd")), rsum("naqd") ? "qaytarilgan naqd ayirilgan" : "kassada bo'lishi kerak") +
+    kpi("Karta", money(sum(ds,"karta") - rsum("karta")), "terminal orqali") +
+    kpi("Click", money(sum(ds,"click") - rsum("click")), "Click orqali") +
+    kpi("Nasiya", money(sum(ds,"nasiya")), "shu kuni qarzga") +
+    kpi("Qaytarishlar", money(ret), rs.length ? rs.length + " ta" : "yo'q");
+  if (own){
+    let cost = 0, known = true;
+    ds.forEach(s => (s.items||[]).forEach(i => { const c = costs[i.pid]; if (c) cost += c * leftQty(s, i); else known = false; }));
+    const net = ds.reduce((a,s) => a + (s.total || 0) - (s.returnedTotal || 0), 0);
+    html += kpi("Taxminiy foyda", ds.length && cost ? money(net - cost) : "—", !ds.length ? "" : known ? "hozirgi kelish narxi bo'yicha" : "ba'zi mahsulotlarda kelish narxi yo'q");
+    const ids = [...new Set(ds.map(s => s.seller))];
+    $("#bySeller").innerHTML = ids.length ? ids.map(id => { const a = ds.filter(s => s.seller === id); return `<tr>
+        <td>${esc(a[0].sellerName || "—")}</td><td class="r num">${a.length}</td>
+        <td class="r num">${money(sum(a,"naqd"))}</td><td class="r num">${money(sum(a,"karta"))}</td><td class="r num">${money(sum(a,"click"))}</td><td class="r num">${money(sum(a,"nasiya"))}</td>
+        <td class="r num"><b>${money(sum(a))}</b></td></tr>`; }).join("")
+      : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">Bu kunda sotuv yo'q</td></tr>`;
+  }
+  $("#kpis").innerHTML = html;
+  $("#sales").innerHTML = ds.length ? ds.map(s => `<tr>
+      <td class="num">${timeStr(s.createdAt)}</td><td class="num">${esc(s.no)}</td>
+      ${own ? `<td>${esc(s.sellerName || "—")}</td>` : ""}
+      <td style="white-space:normal;min-width:200px">${esc((s.items||[]).map(i => i.name + " × " + qtyFmt(i.qty)).join(", "))}${s.returnedTotal > 0 ? ` <span class="pill ret">qaytarilgan ${money(s.returnedTotal)}</span>` : ""}</td>
+      <td style="white-space:normal;min-width:140px">${esc(payLabel(s))}${s.customer ? " · " + esc(s.customer) : ""}</td>
+      <td class="r num">${money(s.total)}</td>
+      <td class="r"><span class="acts"><button class="link" data-rc="${esc(s.id)}">Chek</button>${canReturn(s) ? `<button class="link" data-ret="${esc(s.id)}">Qaytarish</button>` : ""}</span></td></tr>`).join("")
+    : `<tr><td colspan="${own?7:6}" style="text-align:center;color:var(--muted);padding:24px">Bu kunda sotuv yo'q</td></tr>`;
+  $("#returns").innerHTML = rs.length ? rs.map(r => `<tr>
+      <td class="num">${timeStr(r.createdAt)}</td><td class="num">${esc(r.saleNo)}</td>
+      <td style="white-space:normal;min-width:200px">${esc((r.items||[]).map(i => i.name + " × " + qtyFmt(i.qty)).join(", "))}</td>
+      <td>${r.method === "nasiya" ? "Nasiyadan ayirildi" : esc(PAY[r.method] || r.method)}</td>
+      <td style="white-space:normal">${esc(r.reason || "—")}</td>
+      ${own ? `<td>${esc(r.byName || "—")}</td>` : ""}
+      <td class="r num">${money(r.total)}</td></tr>`).join("")
+    : `<tr><td colspan="${own?7:6}" style="text-align:center;color:var(--muted);padding:20px">Bu kunda qaytarish yo'q</td></tr>`;
+  renderDebts();
+}
+function renderDebts(){
+  if (!me) return;
+  const own = isOwner();
+  const all = debtSales.filter(s => debtOf(s) > 0);
+  const totalDebt = all.reduce((a,s) => a + debtOf(s), 0);
+  const dc = $("#debtCount"); dc.hidden = !all.length; dc.textContent = all.length;
+  if ($("#tab-debts").hidden) return;
+  const q = ($("#dq").value || "").trim().toLowerCase();
+  const debts = all.filter(s => !q || [s.customer, s.phone, s.note, ...(s.items||[]).map(i => i.name)].join(" ").toLowerCase().includes(q))
+    .sort((a,b) => a.createdAt - b.createdAt);
+  const people = new Set(all.map(s => (s.customer||"").trim().toLowerCase())).size;
+  const kpi = (l, v, sub) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${sub||""}</small></div>`;
+  $("#debtKpis").innerHTML = kpi("Jami nasiya", money(totalDebt), "so'm, to'lanmagan") + kpi("Mijozlar", people, "kishi") + kpi("Yozuvlar", all.length, "ta chek");
+  $("#debts").innerHTML = debts.length ? debts.map(s => `<tr>
+      <td class="num">${dateStr(s.createdAt)}</td>
+      <td>${esc(s.customer)}${s.note ? `<br><small style="color:var(--muted)">${esc(s.note)}</small>` : ""}</td>
+      <td class="num">${esc(s.phone||"—")}</td>
+      <td style="white-space:normal;min-width:200px">${esc((s.items||[]).map(i => i.name + " — " + qtyFmt(i.qty) + " " + i.unit).join(", "))}</td>
+      ${own ? `<td>${esc(s.sellerName || "—")}</td>` : ""}
+      <td class="r num">${money(debtOf(s))}</td>
+      <td class="r"><span class="acts"><button class="link" data-paid="${esc(s.id)}">To'landi</button><button class="link" data-rc="${esc(s.id)}">Chek</button></span></td></tr>`).join("")
+    : `<tr><td colspan="${own?7:6}" style="text-align:center;color:var(--muted);padding:20px">Ochiq nasiya yo'q</td></tr>`;
+}
+$("#dq").addEventListener("input", renderDebts);
+const findSale = id => daySales.find(x => x.id === id) || debtSales.find(x => x.id === id) || extraSales.find(x => x.id === id);
+$("#findBtn").addEventListener("click", async () => {
+  const v = $("#findNo").value.trim().toUpperCase().replace(/^№\s*/, ""); if (!v) return;
+  const C = fsx.collection(db, "sales");
+  const q = isOwner() ? fsx.query(C, fsx.where("no", "==", v)) : fsx.query(C, fsx.where("seller", "==", me.uid), fsx.where("no", "==", v));
+  try {
+    const r = await fsx.getDocs(q);
+    if (r.empty){ toast("Bunday chek topilmadi"); return; }
+    const x = {...r.docs[0].data(), id: r.docs[0].id}; extraSales = [x]; showReceipt(x);
+  } catch(e){ toast(errText(e)); }
+});
+$("#findNo").addEventListener("keydown", e => { if (e.key === "Enter") $("#findBtn").click(); });
+
+/* ---------- returns ---------- */
+function openReturn(s){
+  retSale = s;
+  const debtLeft = s.debtOpen ? debtOf(s) : 0;
+  const opts = ["naqd","karta","click"].concat(debtLeft > 0 ? ["nasiya"] : []);
+  retMethod = s.pay === "aralash" ? (PARTS.find(k => k !== "nasiya" && payOf(s)[k] > 0) || "naqd") : s.pay;
+  if (debtLeft > 0 && (s.pay === "nasiya" || payOf(s).nasiya > 0)) retMethod = "nasiya";
+  if (!opts.includes(retMethod)) retMethod = "naqd";
+  $("#rettitle").textContent = "Qaytarish — Chek № " + s.no;
+  $("#retlines").innerHTML = (s.items||[]).map((i, ix) => { const left = leftQty(s, i), done = +(i.qty - left).toFixed(3);
+    return `<tr><td style="white-space:normal">${esc(i.name)}<br><small style="color:var(--muted)">${money(i.price)} so'm / ${esc(i.unit)}</small></td>
+      <td class="r num">${qtyFmt(i.qty)}</td><td class="r num">${qtyFmt(done)}</td>
+      <td class="r">${left > 0 ? `<input class="num" data-ix="${ix}" data-max="${left}" inputmode="decimal" placeholder="0"><br><button type="button" class="link" data-all="${ix}">hammasi (${qtyFmt(left)})</button>` : "—"}</td></tr>`; }).join("");
+  $("#retpays").innerHTML = opts.map(k => `<button type="button" data-m="${k}" aria-pressed="${k === retMethod}">${k === "nasiya" ? "Nasiyadan ayirish" : PAY[k]}</button>`).join("");
+  $("#retReason").value = ""; $("#retErr").textContent = "";
+  updateRet(); openModal("#retmodal");
+}
+function retCalc(){
+  const s = retSale, r = s.subtotal ? s.total / s.subtotal : 1, items = []; let total = 0;
+  $("#retlines").querySelectorAll("input[data-ix]").forEach(inp => {
+    const qty = +Math.min(toNum(inp.value), Number(inp.dataset.max)).toFixed(3); if (qty <= 0) return;
+    const i = s.items[Number(inp.dataset.ix)], sum = Math.round(i.price * qty * r);
+    total += sum; items.push({pid: i.pid, name: i.name, unit: i.unit, price: i.price, qty, sum});
+  });
+  return {items, total};
+}
+function updateRet(){ $("#retTotal").textContent = money(retCalc().total) + " so'm"; }
+$("#retlines").addEventListener("input", updateRet);
+$("#retlines").addEventListener("click", e => {
+  const b = e.target.closest("[data-all]"); if (!b) return;
+  const inp = $("#retlines").querySelector(`input[data-ix="${b.dataset.all}"]`); inp.value = qtyFmt(inp.dataset.max); updateRet();
+});
+$("#retpays").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; retMethod = b.dataset.m;
+  $("#retpays").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+});
+$("#retform").addEventListener("submit", e => {
+  e.preventDefault();
+  const s = retSale, err = $("#retErr"); err.textContent = "";
+  const {items, total} = retCalc();
+  if (!items.length){ err.textContent = "Qaytariladigan miqdorni yozing."; return; }
+  if (retMethod === "nasiya" && total > debtOf(s)){ err.textContent = `Nasiya qoldig'i ${money(debtOf(s))} so'm. Miqdorni kamaytiring yoki boshqa usulni tanlang.`; return; }
+  const now = Date.now(), rid = newId("returns");
+  const returned = {...(s.returned || {})};
+  items.forEach(i => returned[i.pid] = +(((returned[i.pid] || 0) + i.qty).toFixed(3)));
+  const patch = {returned, returnedTotal: (s.returnedTotal || 0) + total};
+  if (retMethod === "nasiya"){ const left = debtOf(s) - total; patch.debtAmount = left; if (left <= 0){ patch.debtOpen = false; patch.paidAt = now; } }
+  bg(fsx.setDoc(fsx.doc(db, "returns", rid), {saleId: s.id, saleNo: s.no, seller: s.seller, by: me.uid, byName: me.name, createdAt: now, day: dayKey(now), items, total, method: retMethod, reason: $("#retReason").value.trim()}), "Qaytarish saqlanmadi");
+  bg(fsx.updateDoc(fsx.doc(db, "sales", s.id), patch), "Chek yangilanmadi");
+  items.forEach(i => bg(fsx.setDoc(fsx.doc(db, "stock", i.pid), {qty: fsx.increment(i.qty)}, {merge: true})));
+  Object.assign(s, patch);
+  $("#retmodal").hidden = true;
+  toast("Qaytarildi: " + money(total) + " so'm — " + (retMethod === "nasiya" ? "nasiyadan ayirildi" : PAY[retMethod] + " bilan qaytaring"));
+  renderReport();
+});
+document.addEventListener("click", async e => {
+  const rc = e.target.closest("[data-rc]"); if (rc){ const s = findSale(rc.dataset.rc); if (s) showReceipt(s); return; }
+  const rt = e.target.closest("[data-ret]"); if (rt){ const s = findSale(rt.dataset.ret); if (s && canReturn(s)) openReturn(s); return; }
+  const pd = e.target.closest("[data-paid]");
+  if (pd){
+    const s = findSale(pd.dataset.paid); if (!s) return;
+    if (!(await confirmBox("Nasiya yopilsinmi?", `${s.customer}: ${money(debtOf(s))} so'm nasiya to'langanini belgilaymiz.`, "To'landi"))) return;
+    bg(fsx.updateDoc(fsx.doc(db, "sales", s.id), {debtOpen: false, paidAt: Date.now()}), "Saqlanmadi");
+    toast("Nasiya yopildi");
+  }
+});
+
+/* ---------- staff ---------- */
+let editingStaff = null;
+function renderStaff(){
+  if (!isOwner()) return;
+  const order = {owner: 0, keeper: 1, seller: 2};
+  const items = Object.values(staff).sort((a,b) => (order[a.role] ?? 3) - (order[b.role] ?? 3) || (a.name||"").localeCompare(b.name||""));
+  $("#stable").innerHTML = items.length ? items.map(s => {
+    const locked = s.id === mainOwnerUid || (me && s.id === me.uid);
+    return `<tr>
+      <td>${esc(s.name)}${me && me.uid === s.id ? ` <span class="pill ex">siz</span>` : ""}${s.id === mainOwnerUid ? ` <span class="pill ok">asosiy</span>` : ""}</td>
+      <td class="num">${esc(shortLogin(s.login))}</td>
+      <td>${esc(ROLE[s.role] || "Sotuvchi")}</td>
+      <td>${s.active === false ? `<span class="pill out">o'chirilgan</span>` : `<span class="pill ok">faol</span>`}</td>
+      <td class="r">${locked ? "" : `<button class="link" data-sedit="${esc(s.id)}">Tahrirlash</button>`}</td></tr>`; }).join("")
+    : `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">Xodim yo'q</td></tr>`;
+}
+$("#stable").addEventListener("click", e => { const b = e.target.closest("[data-sedit]"); if (b && isOwner()) openStaff(b.dataset.sedit); });
+$("#addStaff").addEventListener("click", () => { if (isOwner()) openStaff(null); });
+function openStaff(id){
+  editingStaff = id; const s = id ? staff[id] : {active: true, role: "seller"};
+  $("#stitle").textContent = id ? "Xodimni tahrirlash" : "Yangi xodim";
+  $("#s-name").value = s.name || ""; $("#s-login").value = id ? shortLogin(s.login) : ""; $("#s-login").disabled = !!id;
+  $("#s-role").value = ROLE[s.role] ? s.role : "seller";
+  $("#s-pass").value = ""; $("#s-passwrap").hidden = !!id; $("#s-note").hidden = !id;
+  $("#s-active").checked = s.active !== false;
+  $("#sdelete").hidden = !id; $("#serr").textContent = "";
+  openModal("#smodal");
+}
+let secAuth = null;
+$("#sform").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("#serr"); err.textContent = "";
+  const id = editingStaff, name = $("#s-name").value.trim(), active = $("#s-active").checked, r = $("#s-role").value;
+  if (!name){ err.textContent = "Ismni yozing."; return; }
+  if (!ROLE[r]){ err.textContent = "Rolni tanlang."; return; }
+  const btn = $("#sOk"); btn.disabled = true;
+  try {
+    if (id){
+      await fsx.updateDoc(fsx.doc(db, "users", id), {name, role: r, active, updatedAt: Date.now()});
+      $("#smodal").hidden = true; toast("Saqlandi"); return;
     }
-
-    function saveDatabase() {
-      try {
-        localStorage.setItem(DB_KEY, JSON.stringify(db));
-        updateNasiyaBadge();
-      } catch (err) {
-        showToast("Ma'lumotlarni saqlashda xatolik!", "error");
-      }
-    }
-
-    function restoreSession() {
-      try {
-        const rawUser = localStorage.getItem(SESSION_KEY);
-        if (!rawUser) {
-          runtime.currentUser = null;
-          return;
-        }
-        const sessionObj = JSON.parse(rawUser);
-        const freshUser = db.users.find(u => u.id === sessionObj.id && u.active);
-        runtime.currentUser = freshUser || null;
-        if (!freshUser) localStorage.removeItem(SESSION_KEY);
-      } catch (err) {
-        runtime.currentUser = null;
-      }
-    }
-
-    // --- AUTHENTICATION & ROLES ---
-    function handleLogin(event) {
-      event.preventDefault();
-      const username = document.getElementById('login-username').value.trim();
-      const password = document.getElementById('login-password').value.trim();
-
-      const user = db.users.find(
-        u => u.username.toLowerCase() === username.toLowerCase() && u.password === password
-      );
-
-      if (!user) {
-        showToast("Login yoki parol noto'g'ri!", "error");
-        return;
-      }
-      if (!user.active) {
-        showToast("Bu xodim akkaunti vaqtincha faol emas.", "error");
-        return;
-      }
-
-      runtime.currentUser = user;
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id }));
-      document.getElementById('login-form').reset();
-      renderAll();
-      switchTab('kassa');
-      showToast(`Xush kelibsiz, ${user.username}!`, "success");
-    }
-
-    function logout() {
-      runtime.currentUser = null;
-      runtime.cart = [];
-      localStorage.removeItem(SESSION_KEY);
-      renderAll();
-      showToast("Tizimdan chiqdingiz.", "info");
-    }
-
-    function isOwner() {
-      return runtime.currentUser?.role === 'owner';
-    }
-
-    // --- NAVIGATION & ROLE VISIBILITY ---
-    function renderAll() {
-      const loginScreen = document.getElementById('screen-login');
-      const appShell = document.getElementById('app-shell');
-
-      if (!runtime.currentUser) {
-        loginScreen.classList.remove('hidden');
-        appShell.classList.add('hidden');
-        lucide.createIcons();
-        return;
-      }
-
-      loginScreen.classList.add('hidden');
-      appShell.classList.remove('hidden');
-
-      const user = runtime.currentUser;
-      document.getElementById('session-avatar').textContent = user.username.charAt(0).toUpperCase();
-      document.getElementById('session-username').textContent = user.username;
-      document.getElementById('session-role-label').textContent = isOwner() ? 'Ega' : 'Sotuvchi';
-      document.getElementById('kassa-cashier-name').textContent = `${user.username} (${isOwner() ? 'Ega' : 'Sotuvchi'})`;
-      document.getElementById('header-store-info').textContent = `${db.settings.address} • ${db.settings.phone}`;
-
-      // Toggle Owner-only UI elements (cost price, net profit, product add/edit/delete/+kirim, staff & settings)
-      document.querySelectorAll('.owner-only').forEach(el => {
-        if (isOwner()) el.classList.remove('hidden');
-        else el.classList.add('hidden');
-      });
-
-      document.getElementById('ombor-subtitle').textContent = isOwner()
-        ? "Tovar qo'shish, +Kirim qilish, tannarx va sotuv narxlarini boshqarish"
-        : "Ombor qoldig'i va sotuv narxlari";
-
-      updateNasiyaBadge();
-      populateKassaCategories();
-      renderKassaProducts();
-      renderKassaCart();
-      renderNasiyaList();
-      renderOmborTable();
-      renderSalesHistory();
-      if (isOwner()) {
-        renderFinance();
-        renderStaff();
-        loadSettingsForm();
-      }
-      lucide.createIcons();
-    }
-
-    function switchTab(tabName) {
-      if ((tabName === 'moliya' || tabName === 'sozlamalar') && !isOwner()) {
-        showToast("Bu bo'lim faqat ega (Osimxon) uchun!", "error");
-        return;
-      }
-
-      document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
-      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-
-      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
-        btn.classList.remove('bg-amber-500', 'text-slate-950', 'font-bold');
-        btn.classList.add('text-slate-300', 'hover:bg-slate-800', 'hover:text-white', 'font-semibold');
-      });
-
-      const activeBtn = document.getElementById(`nav-${tabName}`);
-      activeBtn.classList.add('bg-amber-500', 'text-slate-950', 'font-bold');
-      activeBtn.classList.remove('text-slate-300', 'hover:bg-slate-800', 'hover:text-white', 'font-semibold');
-
-      if (tabName === 'kassa') { populateKassaCategories(); renderKassaProducts(); renderKassaCart(); }
-      if (tabName === 'nasiya') renderNasiyaList();
-      if (tabName === 'ombor') renderOmborTable();
-      if (tabName === 'tarix') renderSalesHistory();
-      if (tabName === 'moliya') renderFinance();
-      if (tabName === 'sozlamalar') { renderStaff(); loadSettingsForm(); }
-
-      lucide.createIcons();
-    }
-
-    // --- KASSA (POS) & CART ---
-    function populateKassaCategories() {
-      const select = document.getElementById('kassa-category');
-      const currentVal = select.value;
-      const cats = [...new Set(db.products.map(p => p.category))];
-      select.innerHTML = `<option value="all">Barcha kategoriyalar</option>` +
-        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-      if ([...select.options].some(o => o.value === currentVal)) {
-        select.value = currentVal;
-      }
-    }
-
-    function renderKassaProducts() {
-      const grid = document.getElementById('kassa-products-grid');
-      const search = (document.getElementById('kassa-search')?.value || '').trim().toLowerCase();
-      const cat = document.getElementById('kassa-category')?.value || 'all';
-
-      if (db.products.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-full py-12 px-4 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-2.5">
-            <i data-lucide="package-plus" class="w-8 h-8 text-amber-500 mx-auto"></i>
-            <p class="text-sm font-bold text-slate-800">Hozircha tovarlar kiritilmagan</p>
-            <p class="text-xs text-slate-500 max-w-sm mx-auto">
-              ${isOwner()
-                ? 'Avval "Ombor & Tovarlar" bo\'limidan qurilish mollarini kiriting.'
-                : 'Omborga hali tovar kiritilmagan. Ega (Osimxon) bilan bog\'laning.'}
-            </p>
-            ${isOwner()
-              ? `<button type="button" onclick="switchTab('ombor')" class="mt-1 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5">
-                   <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ombor & Tovarlar
-                 </button>`
-              : ''}
-          </div>
-        `;
-        lucide.createIcons();
-        return;
-      }
-
-      const filtered = db.products.filter(p => {
-        const matchCat = cat === 'all' || p.category === cat;
-        const matchSearch = !search || p.name.toLowerCase().includes(search) || p.sku.toLowerCase().includes(search);
-        return matchCat && matchSearch;
-      });
-
-      if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-slate-500">Mos tovar topilmadi.</div>`;
-        return;
-      }
-
-      grid.innerHTML = filtered.map(p => {
-        const outOfStock = p.stock <= 0;
-        return `
-          <div
-            onclick="${outOfStock ? '' : `addToCart('${p.id}')`}"
-            class="p-3.5 rounded-xl border transition flex flex-col justify-between gap-2 ${
-              outOfStock
-                ? 'bg-slate-50 border-slate-200 opacity-55 cursor-not-allowed'
-                : 'bg-slate-50/70 hover:bg-amber-50/70 border-slate-200 hover:border-amber-400 cursor-pointer'
-            }"
-          >
-            <div>
-              <div class="flex items-center justify-between gap-1 text-[10px] font-bold mb-1">
-                <span class="font-mono text-slate-400">${escapeHtml(p.sku)}</span>
-                <span class="${p.stock <= 5 ? 'text-rose-600' : 'text-emerald-700'}">
-                  ${p.stock} ${escapeHtml(p.unit)}
-                </span>
-              </div>
-              <p class="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2">${escapeHtml(p.name)}</p>
-            </div>
-            <div class="flex items-baseline justify-between pt-1">
-              <span class="text-sm font-extrabold text-slate-900">${formatMoney(p.sellPrice)}</span>
-              <span class="text-[11px] font-semibold text-slate-500">/ ${escapeHtml(p.unit)}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-      lucide.createIcons();
-    }
-
-    function addToCart(productId) {
-      const prod = db.products.find(p => p.id === productId);
-      if (!prod || prod.stock <= 0) {
-        showToast("Bu tovar omborda tugagan!", "warning");
-        return;
-      }
-
-      const existing = runtime.cart.find(item => item.productId === productId);
-      if (existing) {
-        if (existing.qty + 1 > prod.stock) {
-          showToast(`Omborda faqat ${prod.stock} ${prod.unit} mavjud!`, "warning");
-          return;
-        }
-        existing.qty = roundQty(existing.qty + 1);
-      } else {
-        runtime.cart.push({
-          productId: prod.id,
-          name: prod.name,
-          unit: prod.unit,
-          sellPrice: prod.sellPrice,
-          costPrice: prod.costPrice,
-          qty: 1
-        });
-      }
-      renderKassaCart();
-    }
-
-    function setCartItemQty(index, newQty) {
-      const item = runtime.cart[index];
-      if (!item) return;
-      const prod = db.products.find(p => p.id === item.productId);
-      const parsedQty = Number(newQty);
-
-      if (isNaN(parsedQty) || parsedQty <= 0) {
-        runtime.cart.splice(index, 1);
-        renderKassaCart();
-        return;
-      }
-
-      if (prod && parsedQty > prod.stock) {
-        showToast(`Ombor qoldig'i: ${prod.stock} ${prod.unit}`, "warning");
-        item.qty = prod.stock;
-      } else {
-        item.qty = roundQty(parsedQty);
-      }
-      renderKassaCart();
-    }
-
-    function stepCartItemQty(index, delta) {
-      const item = runtime.cart[index];
-      if (!item) return;
-      setCartItemQty(index, item.qty + delta);
-    }
-
-    function clearKassaCart() {
-      runtime.cart = [];
-      const discEl = document.getElementById('kassa-discount');
-      if (discEl) discEl.value = 0;
-      renderKassaCart();
-    }
-
-    function getCartCalculations() {
-      const subtotal = runtime.cart.reduce((sum, item) => sum + (item.sellPrice * item.qty), 0);
-      const discount = Math.max(0, Number(document.getElementById('kassa-discount')?.value || 0));
-      const total = Math.max(0, subtotal - discount);
-      return { subtotal, discount, total };
-    }
-
-    function renderKassaCart() {
-      const list = document.getElementById('kassa-cart-list');
-      if (!list) return;
-
-      if (runtime.cart.length === 0) {
-        list.innerHTML = `
-          <div class="py-12 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl">
-            Savatcha bo'sh. Chap tomondan tovar tanlang.
-          </div>
-        `;
-      } else {
-        list.innerHTML = runtime.cart.map((item, idx) => {
-          const lineTotal = item.sellPrice * item.qty;
-          return `
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div class="min-w-0 flex-1">
-                <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.name)}</p>
-                <p class="text-[11px] text-slate-500">
-                  ${formatMoney(item.sellPrice)} / ${escapeHtml(item.unit)} • Jami: <strong class="text-slate-800">${formatMoney(lineTotal)}</strong>
-                </p>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="stepCartItemQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-xs hover:bg-slate-100">-</button>
-                <input
-                  type="number"
-                  step="any"
-                  min="0.01"
-                  value="${item.qty}"
-                  onchange="setCartItemQty(${idx}, this.value)"
-                  class="w-16 px-1.5 py-1 rounded-lg bg-white border border-slate-300 text-center text-xs font-extrabold"
-                />
-                <span class="text-[11px] font-semibold text-slate-600 w-9 truncate">${escapeHtml(item.unit)}</span>
-                <button type="button" onclick="stepCartItemQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-xs hover:bg-slate-100">+</button>
-                <button type="button" onclick="setCartItemQty(${idx}, 0)" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50" title="O'chirish">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('');
-        lucide.createIcons();
-      }
-
-      const { subtotal, total } = getCartCalculations();
-      document.getElementById('kassa-subtotal').textContent = formatMoney(subtotal);
-      document.getElementById('kassa-total').textContent = formatMoney(total);
-    }
-
-    // --- CHECKOUT FLOW ("Rasmiylashtirish" -> Naqd / Karta / Click / Nasiya) ---
-    function openCheckoutModal() {
-      if (runtime.cart.length === 0) {
-        showToast("Avval savatchaga tovar qo'shing!", "warning");
-        return;
-      }
-
-      // Verify stock availability once more
-      for (const item of runtime.cart) {
-        const prod = db.products.find(p => p.id === item.productId);
-        if (!prod || item.qty > prod.stock) {
-          showToast(`"${item.name}" uchun omborda yetarli miqdor yo'q!`, "error");
-          return;
-        }
-      }
-
-      const { total } = getCartCalculations();
-      document.getElementById('checkout-total-display').textContent = formatMoney(total);
-      selectCheckoutPayment('Naqd');
-
-      const modal = document.getElementById('modal-checkout');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function closeCheckoutModal() {
-      const modal = document.getElementById('modal-checkout');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function selectCheckoutPayment(method) {
-      runtime.checkoutPayment = method;
-
-      ['Naqd', 'Karta', 'Click', 'Nasiya'].forEach(m => {
-        const btn = document.getElementById(`pay-btn-${m}`);
-        if (!btn) return;
-        if (m === method) {
-          btn.className = 'checkout-pay-btn py-2.5 px-3 rounded-xl border text-xs font-extrabold bg-slate-900 text-white border-slate-900 transition';
-        } else if (m === 'Nasiya') {
-          btn.className = 'checkout-pay-btn py-2.5 px-3 rounded-xl border text-xs font-extrabold bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100 transition';
-        } else {
-          btn.className = 'checkout-pay-btn py-2.5 px-3 rounded-xl border text-xs font-extrabold bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 transition';
-        }
-      });
-
-      const nasiyaBox = document.getElementById('checkout-nasiya-box');
-      const standardBox = document.getElementById('checkout-standard-customer');
-
-      if (method === 'Nasiya') {
-        nasiyaBox.classList.remove('hidden');
-        standardBox.classList.add('hidden');
-        document.getElementById('nasiya-customer-name').focus();
-      } else {
-        nasiyaBox.classList.add('hidden');
-        standardBox.classList.remove('hidden');
-      }
-      lucide.createIcons();
-    }
-
-    function confirmCheckout() {
-      if (runtime.cart.length === 0) return;
-
-      const { subtotal, discount, total } = getCartCalculations();
-      const method = runtime.checkoutPayment;
-      const cashierName = runtime.currentUser.username;
-      const nowStr = formatNow();
-      const receiptId = 'CHK-' + String(Math.floor(1000 + Math.random() * 9000));
-
-      let customerDisplay = document.getElementById('checkout-customer-optional').value.trim() || 'Mijoz';
-      let customerPhone = '';
-      let initialPaid = 0;
-      let dueDate = '';
-      let nasiyaNote = '';
-
-      if (method === 'Nasiya') {
-        const cName = document.getElementById('nasiya-customer-name').value.trim();
-        const cPhone = document.getElementById('nasiya-customer-phone').value.trim();
-        if (!cName || !cPhone) {
-          showToast("Nasiya uchun mijoz ismi va telefon raqami majburiy!", "error");
-          return;
-        }
-        customerDisplay = cName;
-        customerPhone = cPhone;
-        initialPaid = Math.min(total, Math.max(0, Number(document.getElementById('nasiya-initial-paid').value || 0)));
-        dueDate = document.getElementById('nasiya-due-date').value || 'Kelishilgan muddat';
-        nasiyaNote = document.getElementById('nasiya-note').value.trim();
-      }
-
-      // Deduct stock & compute profit
-      let grossProfit = 0;
-      const saleItems = runtime.cart.map(item => {
-        const prod = db.products.find(p => p.id === item.productId);
-        if (prod) {
-          prod.stock = roundQty(Math.max(0, prod.stock - item.qty));
-        }
-        grossProfit += (item.sellPrice - item.costPrice) * item.qty;
-        return {
-          productId: item.productId,
-          name: item.name,
-          unit: item.unit,
-          qty: item.qty,
-          sellPrice: item.sellPrice,
-          lineTotal: item.sellPrice * item.qty
-        };
-      });
-
-      const netProfit = grossProfit - discount;
-
-      const saleRecord = {
-        id: receiptId,
-        date: nowStr,
-        cashier: cashierName,
-        customerName: customerDisplay,
-        customerPhone,
-        paymentMethod: method,
-        subtotal,
-        discount,
-        total,
-        profit: netProfit,
-        items: saleItems
-      };
-      db.sales.unshift(saleRecord);
-
-      // Record itemized Nasiya entry if Nasiya chosen
-      if (method === 'Nasiya') {
-        const payments = [];
-        if (initialPaid > 0) {
-          payments.push({
-            id: 'pay-' + Date.now(),
-            date: nowStr,
-            amount: initialPaid,
-            cashier: cashierName
-          });
-        }
-
-        db.nasiya.unshift({
-          id: 'nas-' + Date.now(),
-          receiptId,
-          date: nowStr,
-          cashier: cashierName,
-          customerName: customerDisplay,
-          customerPhone,
-          dueDate,
-          note: nasiyaNote,
-          items: saleItems,
-          totalAmount: total,
-          paidAmount: initialPaid,
-          payments
-        });
-      }
-
-      saveDatabase();
-      closeCheckoutModal();
-
-      // Clear checkout inputs & cart
-      document.getElementById('checkout-customer-optional').value = '';
-      document.getElementById('nasiya-customer-name').value = '';
-      document.getElementById('nasiya-customer-phone').value = '';
-      document.getElementById('nasiya-initial-paid').value = '0';
-      document.getElementById('nasiya-due-date').value = '';
-      document.getElementById('nasiya-note').value = '';
-      clearKassaCart();
-
-      renderKassaProducts();
-      renderNasiyaList();
-      renderOmborTable();
-      renderSalesHistory();
-      if (isOwner()) renderFinance();
-
-      openReceiptModal(saleRecord);
-      showToast(`Sotuv (${method}) rasmiylashtirildi!`, "success");
-    }
-
-    // --- NASIYA PANEL ---
-    function updateNasiyaBadge() {
-      const activeDebts = db.nasiya.filter(n => Math.max(0, n.totalAmount - n.paidAmount) > 0).length;
-      const badge = document.getElementById('badge-nasiya-count');
-      if (!badge) return;
-      if (activeDebts > 0) {
-        badge.textContent = activeDebts;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
-    }
-
-    function renderNasiyaList() {
-      const container = document.getElementById('nasiya-list');
-      if (!container) return;
-
-      const search = (document.getElementById('nasiya-search')?.value || '').trim().toLowerCase();
-      const statusFilter = document.getElementById('nasiya-status-filter')?.value || 'all';
-
-      const totalRemainingAll = db.nasiya.reduce((sum, n) => sum + Math.max(0, n.totalAmount - n.paidAmount), 0);
-      document.getElementById('nasiya-summary-debt').textContent = formatMoney(totalRemainingAll);
-
-      const filtered = db.nasiya.filter(n => {
-        const rem = Math.max(0, n.totalAmount - n.paidAmount);
-        const matchSearch = !search ||
-          n.customerName.toLowerCase().includes(search) ||
-          n.customerPhone.toLowerCase().includes(search);
-        const matchStatus =
-          statusFilter === 'all' ||
-          (statusFilter === 'active' && rem > 0) ||
-          (statusFilter === 'paid' && rem === 0);
-        return matchSearch && matchStatus;
-      });
-
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 text-sm">
-            Nasiya yozuvlari topilmadi.
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = filtered.map(n => {
-        const remaining = Math.max(0, n.totalAmount - n.paidAmount);
-        const isClosed = remaining === 0;
-
-        return `
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-              <!-- Customer Header -->
-              <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
-                <div>
-                  <h3 class="font-extrabold text-slate-900 text-base">${escapeHtml(n.customerName)}</h3>
-                  <p class="text-xs font-semibold text-slate-600 mt-0.5 flex items-center gap-1.5">
-                    <i data-lucide="phone" class="w-3.5 h-3.5 text-amber-600"></i>
-                    <span>${escapeHtml(n.customerPhone)}</span>
-                  </p>
-                  <p class="text-[11px] text-slate-400 mt-0.5">
-                    Sana: ${escapeHtml(n.date)} • Muddat: <strong class="text-slate-600">${escapeHtml(n.dueDate)}</strong>
-                  </p>
-                </div>
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${
-                  isClosed ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700'
-                }">
-                  ${isClosed ? "To'liq yopilgan" : 'Qarzdor'}
-                </span>
-              </div>
-
-              ${n.note ? `<p class="text-xs bg-slate-50 px-3 py-2 rounded-lg text-slate-600 border border-slate-100"><strong>Izoh:</strong> ${escapeHtml(n.note)}</p>` : ''}
-
-              <!-- Exact Itemized List of Products Given -->
-              <div class="space-y-1.5">
-                <p class="text-[11px] font-bold uppercase text-slate-500">Berilgan tovarlar ro'yxati:</p>
-                <div class="bg-slate-50 rounded-xl border border-slate-200/80 divide-y divide-slate-200/60 text-xs">
-                  ${n.items.map(it => `
-                    <div class="p-2.5 flex items-center justify-between gap-2">
-                      <div class="min-w-0">
-                        <p class="font-bold text-slate-800 truncate">${escapeHtml(it.name)}</p>
-                        <p class="text-[11px] text-slate-500">${it.qty} ${escapeHtml(it.unit)} × ${formatMoney(it.sellPrice)}</p>
-                      </div>
-                      <span class="font-extrabold text-slate-900 shrink-0">${formatMoney(it.lineTotal)}</span>
-                    </div>
-                  `).join('')}
-                </div>
-              </div>
-
-              <!-- Totals Summary -->
-              <div class="grid grid-cols-3 gap-2 pt-1 text-center">
-                <div class="p-2.5 rounded-xl bg-slate-100">
-                  <p class="text-[10px] font-semibold text-slate-500">Umumiy narx</p>
-                  <p class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">${formatMoney(n.totalAmount)}</p>
-                </div>
-                <div class="p-2.5 rounded-xl bg-emerald-50">
-                  <p class="text-[10px] font-semibold text-emerald-700">To'langan</p>
-                  <p class="text-xs sm:text-sm font-extrabold text-emerald-700 mt-0.5">${formatMoney(n.paidAmount)}</p>
-                </div>
-                <div class="p-2.5 rounded-xl bg-orange-50">
-                  <p class="text-[10px] font-semibold text-orange-700">Qolgan qarz</p>
-                  <p class="text-xs sm:text-sm font-extrabold text-orange-700 mt-0.5">${formatMoney(remaining)}</p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Action Button -->
-            ${!isClosed
-              ? `<button type="button" onclick="openNasiyaPayModal('${n.id}')" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
-                   <i data-lucide="wallet" class="w-4 h-4"></i>
-                   <span>To'lov kiritish</span>
-                 </button>`
-              : ''}
-          </div>
-        `;
-      }).join('');
-      lucide.createIcons();
-    }
-
-    function openNasiyaPayModal(recordId) {
-      const rec = db.nasiya.find(n => n.id === recordId);
-      if (!rec) return;
-      const rem = Math.max(0, rec.totalAmount - rec.paidAmount);
-      document.getElementById('nasiya-pay-record-id').value = rec.id;
-      document.getElementById('nasiya-pay-subtitle').textContent = `${rec.customerName} (${rec.customerPhone}) — Qoldiq: ${formatMoney(rem)}`;
-      document.getElementById('nasiya-pay-input').value = rem;
-      document.getElementById('nasiya-pay-input').max = rem;
-
-      const modal = document.getElementById('modal-nasiya-pay');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function closeNasiyaPayModal() {
-      const modal = document.getElementById('modal-nasiya-pay');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function submitNasiyaPayment() {
-      const id = document.getElementById('nasiya-pay-record-id').value;
-      const amount = Number(document.getElementById('nasiya-pay-input').value || 0);
-      const rec = db.nasiya.find(n => n.id === id);
-      if (!rec || amount <= 0) {
-        showToast("To'g'ri to'lov summasini kiriting!", "warning");
-        return;
-      }
-
-      const rem = Math.max(0, rec.totalAmount - rec.paidAmount);
-      const accepted = Math.min(rem, amount);
-      rec.paidAmount += accepted;
-      rec.payments.unshift({
-        id: 'pay-' + Date.now(),
-        date: formatNow(),
-        amount: accepted,
-        cashier: runtime.currentUser.username
-      });
-
-      saveDatabase();
-      closeNasiyaPayModal();
-      renderNasiyaList();
-      if (isOwner()) renderFinance();
-      showToast(`${formatMoney(accepted)} nasiya to'lovi qabul qilindi!`, "success");
-    }
-
-    // --- OMBOR & TOVARLAR ---
-    function renderOmborTable() {
-      const tbody = document.getElementById('ombor-table-body');
-      if (!tbody) return;
-
-      const search = (document.getElementById('ombor-search')?.value || '').trim().toLowerCase();
-      const owner = isOwner();
-
-      document.querySelectorAll('#tab-ombor .owner-only').forEach(el => {
-        if (owner) el.classList.remove('hidden');
-        else el.classList.add('hidden');
-      });
-
-      if (db.products.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="py-12 px-4 text-center space-y-2.5">
-              <p class="text-sm font-bold text-slate-800">Ombor bazasi bo'sh</p>
-              <p class="text-xs text-slate-500">Qurilish mollarini qo'shish uchun yuqoridagi tugmadan foydalaning.</p>
-              ${owner
-                ? `<button type="button" onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5">
-                     <i data-lucide="plus" class="w-4 h-4"></i> Tovar qo'shish
-                   </button>`
-                : ''}
-            </td>
-          </tr>
-        `;
-        lucide.createIcons();
-        return;
-      }
-
-      const filtered = db.products.filter(p =>
-        !search || p.name.toLowerCase().includes(search) || p.sku.toLowerCase().includes(search)
-      );
-
-      tbody.innerHTML = filtered.map(p => {
-        const lowStock = p.stock <= 5;
-        return `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="py-3 px-4">
-              <p class="font-bold text-slate-900 text-xs sm:text-sm">${escapeHtml(p.name)}</p>
-              <span class="text-[10px] font-mono text-slate-400">${escapeHtml(p.sku)}</span>
-            </td>
-            <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(p.category)}</td>
-            <td class="py-3 px-4 text-xs font-semibold text-slate-700">${escapeHtml(p.unit)}</td>
-            ${owner ? `<td class="py-3 px-4 text-xs font-semibold text-slate-500">${formatMoney(p.costPrice)}</td>` : ''}
-            <td class="py-3 px-4 text-xs sm:text-sm font-extrabold text-slate-900">${formatMoney(p.sellPrice)}</td>
-            <td class="py-3 px-4">
-              <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${
-                lowStock ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
-              }">
-                ${p.stock} ${escapeHtml(p.unit)}
-              </span>
-            </td>
-            ${owner
-              ? `<td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-                   <button type="button" onclick="openKirimModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs">+Kirim</button>
-                   <button type="button" onclick="openProductModal('${p.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-700" title="Tahrirlash">
-                     <i data-lucide="edit-3" class="w-4 h-4"></i>
-                   </button>
-                   <button type="button" onclick="deleteProduct('${p.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700" title="O'chirish">
-                     <i data-lucide="trash-2" class="w-4 h-4"></i>
-                   </button>
-                 </td>`
-              : ''}
-          </tr>
-        `;
-      }).join('');
-      lucide.createIcons();
-    }
-
-    function openProductModal(productId = null) {
-      if (!isOwner()) return;
-      const modal = document.getElementById('modal-product');
-      const title = document.getElementById('product-modal-title');
-
-      if (productId) {
-        const p = db.products.find(x => x.id === productId);
-        if (!p) return;
-        title.textContent = "Tovarni Tahrirlash";
-        document.getElementById('product-edit-id').value = p.id;
-        document.getElementById('product-name').value = p.name;
-        document.getElementById('product-category').value = p.category;
-        document.getElementById('product-unit').value = p.unit;
-        document.getElementById('product-cost').value = p.costPrice;
-        document.getElementById('product-price').value = p.sellPrice;
-        document.getElementById('product-stock').value = p.stock;
-        document.getElementById('product-sku').value = p.sku;
-      } else {
-        title.textContent = "Yangi Tovar Qo'shish";
-        document.getElementById('product-edit-id').value = '';
-        document.getElementById('product-name').value = '';
-        document.getElementById('product-cost').value = '';
-        document.getElementById('product-price').value = '';
-        document.getElementById('product-stock').value = '';
-        document.getElementById('product-sku').value = '';
-      }
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      document.getElementById('product-name').focus();
-      lucide.createIcons();
-    }
-
-    function closeProductModal() {
-      const modal = document.getElementById('modal-product');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function saveProduct(event) {
-      event.preventDefault();
-      if (!isOwner()) return;
-
-      const editId = document.getElementById('product-edit-id').value;
-      const name = document.getElementById('product-name').value.trim();
-      const category = document.getElementById('product-category').value;
-      const unit = document.getElementById('product-unit').value;
-      const costPrice = Math.max(0, Number(document.getElementById('product-cost').value || 0));
-      const sellPrice = Math.max(0, Number(document.getElementById('product-price').value || 0));
-      const stock = Math.max(0, roundQty(Number(document.getElementById('product-stock').value || 0)));
-      const skuInput = document.getElementById('product-sku').value.trim();
-
-      if (!name) return;
-
-      if (editId) {
-        const prod = db.products.find(p => p.id === editId);
-        if (prod) {
-          prod.name = name;
-          prod.category = category;
-          prod.unit = unit;
-          prod.costPrice = costPrice;
-          prod.sellPrice = sellPrice;
-          prod.stock = stock;
-          if (skuInput) prod.sku = skuInput;
-          showToast("Tovar yangilandi!", "success");
-        }
-      } else {
-        const skuCode = skuInput || ('ALV-' + String(101 + db.products.length));
-        db.products.unshift({
-          id: 'prd-' + Date.now(),
-          sku: skuCode,
-          name,
-          category,
-          unit,
-          costPrice,
-          sellPrice,
-          stock
-        });
-        showToast("Yangi tovar omborga qo'shildi!", "success");
-      }
-
-      saveDatabase();
-      closeProductModal();
-      renderOmborTable();
-      renderKassaProducts();
-      populateKassaCategories();
-      renderFinance();
-    }
-
-    function openKirimModal(productId) {
-      if (!isOwner()) return;
-      const prod = db.products.find(p => p.id === productId);
-      if (!prod) return;
-      document.getElementById('kirim-product-id').value = prod.id;
-      document.getElementById('kirim-product-info').textContent = `${prod.name} (Hozirgi qoldiq: ${prod.stock} ${prod.unit})`;
-      document.getElementById('kirim-qty-input').value = 10;
-
-      const modal = document.getElementById('modal-kirim');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function closeKirimModal() {
-      const modal = document.getElementById('modal-kirim');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function confirmKirim() {
-      if (!isOwner()) return;
-      const id = document.getElementById('kirim-product-id').value;
-      const qty = Number(document.getElementById('kirim-qty-input').value || 0);
-      const prod = db.products.find(p => p.id === id);
-      if (!prod || qty <= 0) {
-        showToast("To'g'ri miqdor kiriting!", "warning");
-        return;
-      }
-
-      prod.stock = roundQty(prod.stock + qty);
-      saveDatabase();
-      closeKirimModal();
-      renderOmborTable();
-      renderKassaProducts();
-      renderFinance();
-      showToast(`Omborga +${qty} ${prod.unit} kirim qilindi!`, "success");
-    }
-
-    function deleteProduct(productId) {
-      if (!isOwner()) return;
-      db.products = db.products.filter(p => p.id !== productId);
-      saveDatabase();
-      renderOmborTable();
-      renderKassaProducts();
-      populateKassaCategories();
-      renderFinance();
-      showToast("Tovar o'chirildi.", "info");
-    }
-
-    // --- SAVDO TARIXI & RECEIPT ---
-    function renderSalesHistory() {
-      const tbody = document.getElementById('tarix-table-body');
-      if (!tbody) return;
-
-      const filter = document.getElementById('tarix-payment-filter')?.value || 'all';
-      const filtered = db.sales.filter(s => filter === 'all' || s.paymentMethod === filter);
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400 text-xs sm:text-sm">Hozircha savdolar yo'q.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(s => `
-        <tr class="hover:bg-slate-50 transition">
-          <td class="py-3 px-4 font-mono font-bold text-slate-900 text-xs">${escapeHtml(s.id)}</td>
-          <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(s.date)}</td>
-          <td class="py-3 px-4 text-xs font-semibold text-slate-800">${escapeHtml(s.cashier)}</td>
-          <td class="py-3 px-4 text-xs text-slate-700">${escapeHtml(s.customerName)}</td>
-          <td class="py-3 px-4 text-xs">
-            <span class="px-2.5 py-1 rounded-lg font-bold ${
-              s.paymentMethod === 'Nasiya'
-                ? 'bg-orange-100 text-orange-700'
-                : s.paymentMethod === 'Click'
-                  ? 'bg-sky-100 text-sky-700'
-                  : s.paymentMethod === 'Karta'
-                    ? 'bg-indigo-100 text-indigo-700'
-                    : 'bg-emerald-100 text-emerald-700'
-            }">${escapeHtml(s.paymentMethod)}</span>
-          </td>
-          <td class="py-3 px-4 text-right font-extrabold text-slate-900 text-xs sm:text-sm">${formatMoney(s.total)}</td>
-          <td class="py-3 px-4 text-right">
-            <button type="button" onclick="openReceiptById('${s.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-800 font-bold text-xs transition">
-              Chek
-            </button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function openReceiptById(saleId) {
-      const sale = db.sales.find(s => s.id === saleId);
-      if (sale) openReceiptModal(sale);
-    }
-
-    function openReceiptModal(sale) {
-      document.getElementById('rcpt-address').textContent = db.settings.address;
-      document.getElementById('rcpt-phone').textContent = `Tel: ${db.settings.phone}`;
-      document.getElementById('rcpt-meta').innerHTML = `
-        <p>Chek №: <strong>${escapeHtml(sale.id)}</strong></p>
-        <p>Sana: ${escapeHtml(sale.date)}</p>
-        <p>Kassir: <strong>${escapeHtml(sale.cashier)}</strong></p>
-        <p>Mijoz: ${escapeHtml(sale.customerName)}${sale.customerPhone ? ` (${escapeHtml(sale.customerPhone)})` : ''}</p>
-        <p>To'lov turi: <strong>${escapeHtml(sale.paymentMethod)}</strong></p>
-      `;
-      document.getElementById('rcpt-items').innerHTML = sale.items.map(it => `
-        <div class="flex justify-between gap-2">
-          <span>${escapeHtml(it.name)} (${it.qty} ${escapeHtml(it.unit)} × ${it.sellPrice.toLocaleString('uz-UZ')})</span>
-          <span class="font-bold shrink-0">${it.lineTotal.toLocaleString('uz-UZ')}</span>
-        </div>
-      `).join('');
-      document.getElementById('rcpt-summary').innerHTML = `
-        ${sale.discount > 0 ? `<div class="flex justify-between text-[11px]"><span>Chegirma:</span><span>-${formatMoney(sale.discount)}</span></div>` : ''}
-        <div class="flex justify-between font-extrabold text-sm pt-1">
-          <span>JAMI:</span>
-          <span>${formatMoney(sale.total)}</span>
-        </div>
-      `;
-
-      const modal = document.getElementById('modal-receipt');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function closeReceiptModal() {
-      const modal = document.getElementById('modal-receipt');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    // --- MOLIYA & HISOBOT (OWNER OSIMXON ONLY) ---
-    function renderFinance() {
-      if (!isOwner()) return;
-
-      const totalRevenue = db.sales.reduce((sum, s) => sum + s.total, 0);
-      const totalProfit = db.sales.reduce((sum, s) => sum + (s.profit || 0), 0);
-      const totalNasiya = db.nasiya.reduce((sum, n) => sum + Math.max(0, n.totalAmount - n.paidAmount), 0);
-      const stockCostValue = db.products.reduce((sum, p) => sum + (p.costPrice * p.stock), 0);
-
-      document.getElementById('fin-revenue').textContent = formatMoney(totalRevenue);
-      document.getElementById('fin-profit').textContent = formatMoney(totalProfit);
-      document.getElementById('fin-nasiya').textContent = formatMoney(totalNasiya);
-      document.getElementById('fin-stock-cost').textContent = formatMoney(stockCostValue);
-
-      const methods = ['Naqd', 'Karta', 'Click', 'Nasiya'];
-      document.getElementById('fin-payment-breakdown').innerHTML = methods.map(m => {
-        const sum = db.sales.filter(s => s.paymentMethod === m).reduce((acc, s) => acc + s.total, 0);
-        return `
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <p class="text-slate-500 font-semibold">${m}</p>
-            <p class="text-sm font-extrabold text-slate-900 mt-1">${formatMoney(sum)}</p>
-          </div>
-        `;
-      }).join('');
-
-      const byCashier = {};
-      db.sales.forEach(s => {
-        byCashier[s.cashier] = (byCashier[s.cashier] || 0) + s.total;
-      });
-      const entries = Object.entries(byCashier);
-      document.getElementById('fin-cashier-breakdown').innerHTML = entries.length
-        ? entries.map(([name, sum]) => `
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-              <span class="font-bold text-slate-800">${escapeHtml(name)}</span>
-              <span class="font-extrabold text-emerald-700">${formatMoney(sum)}</span>
-            </div>
-          `).join('')
-        : `<p class="text-slate-400">Hozircha savdolar yo'q.</p>`;
-    }
-
-    // --- XODIMLAR & SOZLAMALAR (OWNER OSIMXON ONLY) ---
-    function renderStaff() {
-      if (!isOwner()) return;
-      const grid = document.getElementById('staff-grid');
-      grid.innerHTML = db.users.map(u => `
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl ${u.role === 'owner' ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-white'} font-extrabold flex items-center justify-center">
-                ${escapeHtml(u.username.charAt(0).toUpperCase())}
-              </div>
-              <div>
-                <h3 class="font-extrabold text-slate-900 text-sm">${escapeHtml(u.username)}</h3>
-                <p class="text-xs font-semibold ${u.role === 'owner' ? 'text-amber-600' : 'text-sky-600'}">${escapeHtml(u.roleTitle)}</p>
-              </div>
-            </div>
-            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${u.active ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
-              ${u.active ? 'Faol' : 'Nofaol'}
-            </span>
-          </div>
-
-          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-            <span>Login: <strong class="text-slate-900">${escapeHtml(u.username)}</strong></span>
-            <span>Parol: <strong class="font-mono text-slate-900">${escapeHtml(u.password)}</strong></span>
-          </div>
-
-          <div class="flex gap-2">
-            ${u.id !== 'u-osimxon'
-              ? `<button type="button" onclick="toggleStaffActive('${u.id}')" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
-                   ${u.active ? 'Bloklash' : 'Faollashtirish'}
-                 </button>`
-              : ''}
-            <button type="button" onclick="resetStaffPassword('${u.id}')" class="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
-              Yangi parol
-            </button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function openStaffModal() {
-      if (!isOwner()) return;
-      const modal = document.getElementById('modal-staff');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function closeStaffModal() {
-      const modal = document.getElementById('modal-staff');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function saveNewStaff(event) {
-      event.preventDefault();
-      if (!isOwner()) return;
-
-      const username = document.getElementById('new-staff-username').value.trim();
-      const password = document.getElementById('new-staff-password').value.trim();
-      const role = document.getElementById('new-staff-role').value;
-
-      if (!username || !password) return;
-      if (db.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
-        showToast("Bunday login allaqachon mavjud!", "error");
-        return;
-      }
-
-      db.users.push({
-        id: 'usr-' + Date.now(),
-        username,
-        password,
-        role,
-        roleTitle: role === 'owner' ? 'Ega' : 'Sotuvchi',
-        active: true
-      });
-
-      saveDatabase();
-      closeStaffModal();
-      document.getElementById('new-staff-username').value = '';
-      document.getElementById('new-staff-password').value = '';
-      renderStaff();
-      showToast(`"${username}" qo'shildi!`, "success");
-    }
-
-    function toggleStaffActive(userId) {
-      if (!isOwner() || userId === 'u-osimxon') return;
-      const u = db.users.find(x => x.id === userId);
-      if (u) {
-        u.active = !u.active;
-        saveDatabase();
-        renderStaff();
-        showToast(`${u.username} holati yangilandi.`, "info");
-      }
-    }
-
-    function resetStaffPassword(userId) {
-      if (!isOwner()) return;
-      const u = db.users.find(x => x.id === userId);
-      if (!u) return;
-      const nextPass = String(Math.floor(1000 + Math.random() * 9000));
-      u.password = nextPass;
-      saveDatabase();
-      renderStaff();
-      showToast(`${u.username} uchun yangi parol: ${nextPass}`, "success");
-    }
-
-    function loadSettingsForm() {
-      document.getElementById('setting-phone').value = db.settings.phone || '';
-      document.getElementById('setting-address').value = db.settings.address || '';
-    }
-
-    function saveStoreSettings(event) {
-      event.preventDefault();
-      if (!isOwner()) return;
-      db.settings.phone = document.getElementById('setting-phone').value.trim() || '+998 90 123 45 67';
-      db.settings.address = document.getElementById('setting-address').value.trim() || "Qurilish mollari bozori";
-      saveDatabase();
-      renderAll();
-      showToast("Do'kon ma'lumotlari saqlandi!", "success");
-    }
-
-    // --- BACKUP & RESTORE (JSON) ---
-    function exportJSONBackup() {
-      const payload = {
-        app: 'ALVEX',
-        exportedAt: new Date().toISOString(),
-        data: db
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `ALVEX_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-      link.click();
-      URL.revokeObjectURL(url);
-      showToast("JSON zaxira fayli yuklab olindi!", "success");
-    }
-
-    function importJSONBackup(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          const source = parsed.data && parsed.data.users ? parsed.data : parsed;
-          if (!Array.isArray(source.users) || !Array.isArray(source.products)) {
-            showToast("Noto'g'ri zaxira fayli!", "error");
-            return;
-          }
-          db = {
-            users: source.users,
-            products: source.products,
-            sales: Array.isArray(source.sales) ? source.sales : [],
-            nasiya: Array.isArray(source.nasiya) ? source.nasiya : [],
-            settings: source.settings || db.settings
-          };
-          saveDatabase();
-          restoreSession();
-          renderAll();
-          showToast("Ma'lumotlar muvaffaqiyatli tiklandi!", "success");
-        } catch (err) {
-          showToast("Faylni o'qishda xatolik!", "error");
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
-
-    // --- HELPERS ---
-    function formatMoney(num) {
-      return Number(num || 0).toLocaleString('uz-UZ') + " so'm";
-    }
-
-    function roundQty(num) {
-      return Math.round(Number(num) * 100) / 100;
-    }
-
-    function formatNow() {
-      return new Date().toLocaleString('uz-UZ', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const styles = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-rose-600 text-white',
-        warning: 'bg-amber-500 text-slate-950 font-bold',
-        info: 'bg-slate-900 text-white'
-      };
-      el.className = `${styles[type] || styles.info} px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-semibold pointer-events-auto transition-all`;
-      el.textContent = message;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 250);
-      }, 3000);
-    }
-
-    window.addEventListener('DOMContentLoaded', initApp);
-  </script>
+    const login = norm($("#s-login").value), pass = $("#s-pass").value;
+    if (!/^[a-z0-9._-]{3,}$/.test(login)){ err.textContent = "Login kamida 3 belgi: lotin harflari, raqamlar, nuqta yoki chiziqcha."; return; }
+    if (pass.length < 6){ err.textContent = "Parol kamida 6 belgi bo'lsin."; return; }
+    if (!secAuth){ const sec = F.initializeApp(firebaseConfig, "staff-maker"); secAuth = ax.getAuth(sec); await ax.setPersistence(secAuth, ax.inMemoryPersistence); }
+    const cred = await ax.createUserWithEmailAndPassword(secAuth, toEmail(login), pass);
+    await ax.signOut(secAuth);
+    await fsx.setDoc(fsx.doc(db, "users", cred.user.uid), {name, role: r, login: toEmail(login), active, createdAt: Date.now()});
+    $("#smodal").hidden = true; toast(ROLE[r] + " qo'shildi. Login: " + login);
+  } catch(x){ err.textContent = errText(x); }
+  finally { btn.disabled = false; }
+});
+$("#sdelete").addEventListener("click", async () => {
+  const id = editingStaff, s = staff[id]; if (!s) return;
+  $("#smodal").hidden = true;
+  if (!(await confirmBox("Xodimni o'chirish", `«${s.name}» (${shortLogin(s.login)}) o'chirilsinmi? U endi kassaga kira olmaydi. Eski sotuvlari hisobotda qoladi.`, "O'chirish"))) return;
+  bg(fsx.deleteDoc(fsx.doc(db, "users", id)), "O'chirilmadi"); toast("O'chirildi");
+});
+
+boot();
+</script>
 </body>
 </html>
